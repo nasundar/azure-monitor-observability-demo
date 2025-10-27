@@ -1,0 +1,36 @@
+# Minimal grafana-dashboards ConfigMap to avoid annotation size limit
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards
+  namespace: otel-demo
+  labels:
+    app.kubernetes.io/instance: opentelemetry-demo
+    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/part-of: opentelemetry-demo
+data:
+  # Minimal dashboard to avoid ConfigMap annotation size limits in Kubernetes
+  # The full dashboard can be restored manually if needed
+  demo-dashboard.json: |-
+    {
+      "dashboard": {
+        "id": 1,
+        "title": "OpenTelemetry Demo - Simplified",
+        "tags": ["opentelemetry", "demo"],
+        "timezone": "browser",
+        "panels": [
+          {
+            "id": 1,
+            "title": "Basic Metrics",
+            "type": "text",
+            "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+            "options": {
+              "content": "OpenTelemetry Demo Dashboard - Full dashboard removed to avoid ConfigMap size limits"
+            }
+          }
+        ],
+        "time": {"from": "now-5m", "to": "now"},
+        "refresh": "5s",
+        "version": 1
+      }
+    }

@@ -1,0 +1,28 @@
+﻿{
+    "contentVersion":  "1.0.0.0",
+    "$schema":  "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+    "parameters":  {
+                       "region":  {
+                                      "value":  "southcentralus"
+                                  },
+                       "tags":  {
+                                    "value":  {
+                                                  "Environment":  "Demo",
+                                                  "Project":  "AzMon-Ignite-Demo",
+                                                  "Component":  "Grafana"
+                                              }
+                                },
+                       "aksSystemAssignedPrincipalId":  {
+                                                            "value":  ""
+                                                        },
+                       "basename":  {
+                                        "value":  "Naga-AzMon-Ignite-Demo-v2"
+                                    },
+                       "azureMonitorWorkspaceResourceIds":  {
+                                                                "value":  [
+                                                                              "/subscriptions/1f3fa6d2-851c-4a91-9087-1a050f3a9c38/resourceGroups/Naga-AzMon-Ignite-Demo-v2-rg/providers/Microsoft.Monitor/accounts/Naga-AzMon-Ignite-Demo-v2-CI-AMW",
+                                                                              "/subscriptions/1f3fa6d2-851c-4a91-9087-1a050f3a9c38/resourcegroups/ai_naga-azmon-ignite-demo-v2-ai_d6f810f3-83ca-4eb8-b0c9-78529827ff6f_managed/providers/microsoft.monitor/accounts/managed-naga-azmon-ignite-demo-v2-ai-amw"
+                                                                          ]
+                                                            }
+                   }
+}

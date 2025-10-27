@@ -1,0 +1,25 @@
+﻿{
+    "contentVersion":  "1.0.0.0",
+    "$schema":  "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+    "parameters":  {
+                       "region":  {
+                                      "value":  "southcentralus"
+                                  },
+                       "azureMonitorWorkspaceResourceId":  {
+                                                               "value":  "/subscriptions/1f3fa6d2-851c-4a91-9087-1a050f3a9c38/resourcegroups/naga-azmon-ignite-demo-rg/providers/microsoft.monitor/accounts/naga-azmon-ignite-demo-ci-amw"
+                                                           },
+                       "basename":  {
+                                        "value":  "Naga-AzMon-Ignite-Demo"
+                                    },
+                       "logAnalyticsWorkspaceResourceId":  {
+                                                               "value":  "/subscriptions/1f3fa6d2-851c-4a91-9087-1a050f3a9c38/resourceGroups/Naga-AzMon-Ignite-Demo-rg/providers/Microsoft.OperationalInsights/workspaces/Naga-AzMon-Ignite-Demo-CI-LAW"
+                                                           },
+                       "tags":  {
+                                    "value":  {
+                                                  "Environment":  "Demo",
+                                                  "Project":  "AzMon-Ignite-Demo",
+                                                  "Component":  "AKS"
+                                              }
+                                }
+                   }
+}
