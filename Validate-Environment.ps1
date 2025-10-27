@@ -250,6 +250,7 @@ Write-Host "==================" -ForegroundColor Magenta
 
 $docs = @(
     "README.md",
+    "CONTRIBUTING.md",
     "scripts\README.md",
     "docs\TROUBLESHOOTING.md",
     "docs\AKS-Monitoring-Configuration.md"

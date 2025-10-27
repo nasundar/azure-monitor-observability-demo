@@ -229,13 +229,20 @@ Get-ChildItem -Recurse -Filter *.ps1 | ForEach-Object {
 
 This project is designed to be **agentic-friendly** for AI assistants and automated workflows:
 
-- Modular script design for independent component deployment
-- Comprehensive error handling and validation
-- Clear parameter documentation and examples
-- Consistent output formatting for automation parsing
+- **Modular script design** for independent component deployment
+- **Comprehensive error handling** and validation
+- **Clear parameter documentation** and examples  
+- **Consistent output formatting** for automation parsing
+
+See **[CONTRIBUTING.md](CONTRIBUTING.md)** for detailed guidelines on:
+- 🏗️ Project architecture and modularity principles
+- 📋 Development guidelines and best practices
+- 🧩 Adding new components and maintaining structure
+- 🔄 Integration patterns and dependency management
 
 ## 📚 Additional Documentation
 
+- **[Contributing Guide](CONTRIBUTING.md)** - Development guidelines and architecture
 - **[Troubleshooting Guide](docs/TROUBLESHOOTING.md)** - Common issues and solutions
 - **[AKS Monitoring Configuration](docs/AKS-Monitoring-Configuration.md)** - Advanced monitoring setup
 - [Azure Monitor Documentation](https://docs.microsoft.com/en-us/azure/azure-monitor/)
