@@ -144,6 +144,7 @@ $requiredFiles = @(
     @{ Path = "scripts\deployment\Deploy-AzureMonitorWorkspace.ps1"; Type = "Deployment" },
     @{ Path = "scripts\deployment\Deploy-ApplicationInsights.ps1"; Type = "Deployment" },
     @{ Path = "scripts\deployment\Deploy-AKS.ps1"; Type = "Deployment" },
+    @{ Path = "scripts\deployment\Deploy-ManagedIdentity.ps1"; Type = "Deployment" },
     @{ Path = "scripts\deployment\Deploy-OTELDemo.ps1"; Type = "Deployment" },
     @{ Path = "scripts\deployment\Configure-AKSPermissions.ps1"; Type = "Deployment" },
     @{ Path = "scripts\deployment\ConfigMap-Utilities.ps1"; Type = "Utility" },
@@ -219,7 +220,8 @@ $bicepFiles = @(
     "modules\azuremonitorworkspace.bicep",
     "modules\applicationinsights.bicep",
     "modules\aks.bicep",
-    "modules\grafana.bicep"
+    "modules\grafana.bicep",
+    "modules\userAssignedManagedIdentity.bicep",
 )
 
 $bicepMissing = 0
