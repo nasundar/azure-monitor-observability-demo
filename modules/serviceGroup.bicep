@@ -1,16 +1,17 @@
 @description('Base name for resource naming convention')
-param basename string
+param name string
 
 targetScope = 'subscription'
 
-// Variables
-var servcieGroupName = '${basename}-SG'
 resource serviceGroup 'Microsoft.Management/serviceGroups@2024-02-01-preview' = {
   scope: tenant()
   kind: 'string'
-  name: servcieGroupName
+  name: name
   properties: {
-    displayName: servcieGroupName
+    displayName: name
+    parent: {
+      resourceId: '/providers/Microsoft.Management/serviceGroups/${tenant().tenantId}'
+    }
   }
 }
 
