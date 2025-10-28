@@ -83,6 +83,11 @@ function Invoke-Prerequisites {
     Invoke-Command-Safe "az provider register --namespace Microsoft.ContainerService" "Register ContainerService provider" $false
     Invoke-Command-Safe "az provider register --namespace Microsoft.Insights" "Register Insights provider" $false
     Invoke-Command-Safe "az provider register --namespace Microsoft.OperationalInsights" "Register OperationalInsights provider" $false
+    Invoke-Command-Safe "az provider register --namespace Microsoft.ManagedIdentity" "Register Managed Identity provider" $false
+    Invoke-Command-Safe "az provider register --namespace microsoft.monitor" "Register Monitor provider" $false
+    Invoke-Command-Safe "az provider register --namespace Microsoft.CloudHealth" "Register Cloud Health provider" $false
+    Invoke-Command-Safe "az provider register --namespace Microsoft.Management" "Register Management provider" $false
+    Invoke-Command-Safe "az provider register --namespace microsoft.alertsmanagement" "Register Alerts Management provider" $false
     
     Write-Host "`nPrerequisites setup completed!" -ForegroundColor Green
     
