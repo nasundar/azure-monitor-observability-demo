@@ -149,6 +149,7 @@ $requiredFiles = @(
     @{ Path = "scripts\deployment\Configure-AKSPermissions.ps1"; Type = "Deployment" },
     @{ Path = "scripts\deployment\Deploy-RoleAssignment.ps1"; Type = "Deployment" },
     @{ Path = "scripts\deployment\Deploy-ServiceGroup.ps1"; Type = "Deployment" }
+    @{ Path = "scripts\deployment\Deploy-ServiceGroupRoleAssignment.ps1"; Type = "Deployment" },
     @{ Path = "scripts\deployment\ConfigMap-Utilities.ps1"; Type = "Utility" },
     @{ Path = "scripts\utilities\Resource-Checks.ps1"; Type = "Utility" }
 )
@@ -226,6 +227,7 @@ $bicepFiles = @(
     "modules\userAssignedManagedIdentity.bicep",
     "modules\msiRoleAssignment.bicep",
     "modules\serviceGroup.bicep",
+    "modules\serviceGroupRoleAssignment.json",
 )
 
 $bicepMissing = 0

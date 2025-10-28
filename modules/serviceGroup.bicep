@@ -5,7 +5,6 @@ targetScope = 'subscription'
 
 resource serviceGroup 'Microsoft.Management/serviceGroups@2024-02-01-preview' = {
   scope: tenant()
-  kind: 'string'
   name: name
   properties: {
     displayName: name
