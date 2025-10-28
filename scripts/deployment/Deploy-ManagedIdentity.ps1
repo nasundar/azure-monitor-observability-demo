@@ -2,12 +2,12 @@
 # Deploys User Assigned Managed Identity (required by health model and investigation)
 
 # Note: This script is designed to be dot-sourced by the orchestrator
-# Parameters are passed to the Invoke-LogAnalyticsDeployment function
+# Parameters are passed to the Invoke-UserAssignedManagedIdentityDeployment function
 
 # Import common functions
 . "$PSScriptRoot\..\core\Common-Functions.ps1"
 
-# Function to deploy Log Analytics Workspace
+# Function to deploy User Assigned Managed Identity
 function Invoke-UserAssignedManagedIdentityDeployment {
     param(
         [string]$BaseName,
@@ -57,7 +57,7 @@ function Invoke-UserAssignedManagedIdentityDeployment {
     if ($SkipIfExists -and $uamiExists) {
         Write-Host "`n=== User Assigned Managed Identity Already Exists - Skipping Deployment ===" -ForegroundColor Green
         
-        # Get existing workspace properties
+        # Get existing identity properties
         try {
             $existingUami = az identity show --name $msiName --resource-group $ResourceGroupName --output json | ConvertFrom-Json
             $uamiOutputs = @{
@@ -70,8 +70,8 @@ function Invoke-UserAssignedManagedIdentityDeployment {
             Write-Host "   Managed Identity ID: $($uamiOutputs.managedIdentityId)" -ForegroundColor Gray
             return $uamiOutputs
         } catch {
-            Write-Host "ERROR: Failed to retrieve existing Log Analytics Workspace properties: $($_.Exception.Message)" -ForegroundColor Red
-            # exit 1
+            Write-Host "ERROR: Failed to retrieve existing User Assigned Managed Identity properties: $($_.Exception.Message)" -ForegroundColor Red
+            return $false
         }
     }
     
@@ -112,7 +112,7 @@ function Invoke-UserAssignedManagedIdentityDeployment {
     if ($deploymentSucceeded) {
         Write-Host "`nUser Assigned Managed Identity deployment completed successfully!" -ForegroundColor Green
         
-        # Get deployment outputs
+        # Get newly created resource
         try {
             $existingUami = az identity show --name $msiName --resource-group $ResourceGroupName --output json | ConvertFrom-Json
             $uamiOutputs = @{
@@ -128,8 +128,10 @@ function Invoke-UserAssignedManagedIdentityDeployment {
             return $uamiOutputs
         } catch {
             Write-Host "ERROR: Failed to retrieve User Assigned Managed Identity: $($_.Exception.Message)" -ForegroundColor Red
+            return $false
         }
     } else {
         Write-Host "ERROR: User Assigned Managed Identity deployment failed!" -ForegroundColor Red
+        return $false
     }
 }

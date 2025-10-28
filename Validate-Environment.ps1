@@ -147,6 +147,7 @@ $requiredFiles = @(
     @{ Path = "scripts\deployment\Deploy-ManagedIdentity.ps1"; Type = "Deployment" },
     @{ Path = "scripts\deployment\Deploy-OTELDemo.ps1"; Type = "Deployment" },
     @{ Path = "scripts\deployment\Configure-AKSPermissions.ps1"; Type = "Deployment" },
+    @{ Path = "scripts\deployment\Deploy-RoleAssignment.ps1"; Type = "Deployment" },
     @{ Path = "scripts\deployment\ConfigMap-Utilities.ps1"; Type = "Utility" },
     @{ Path = "scripts\utilities\Resource-Checks.ps1"; Type = "Utility" }
 )
@@ -222,6 +223,7 @@ $bicepFiles = @(
     "modules\aks.bicep",
     "modules\grafana.bicep",
     "modules\userAssignedManagedIdentity.bicep",
+    "modules\msiRoleAssignment.bicep",
 )
 
 $bicepMissing = 0

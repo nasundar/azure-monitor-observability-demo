@@ -1,0 +1,12 @@
+﻿{
+    "contentVersion":  "1.0.0.0",
+    "$schema":  "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+    "parameters":  {
+                       "msiPrincipalId":  {
+                                              "value":  "0a5e4c73-b296-4af2-90b9-3a0b2c96c29b"
+                                          },
+                       "resourceGroupId":  {
+                                               "value":  "/subscriptions/d0ec37a4-206c-4f76-8410-8cdb6229974c/resourceGroups/DemoApp-rg"
+                                           }
+                   }
+}
