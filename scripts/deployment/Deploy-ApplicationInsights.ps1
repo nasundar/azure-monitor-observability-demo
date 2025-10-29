@@ -20,8 +20,7 @@ function Invoke-ApplicationInsightsDeployment {
         [string]$ResourceGroupName,
         [switch]$SkipIfExists,
         [hashtable]$LogAnalyticsOutputs = @{},
-        [hashtable]$AzureMonitorWorkspaceOutputs = @{},
-        [bool]$ManualValidation = $true
+        [hashtable]$AzureMonitorWorkspaceOutputs = @{}
     )
     
     # Check if Application Insights already exists
@@ -32,11 +31,6 @@ function Invoke-ApplicationInsightsDeployment {
         Write-Host "Application Insights already exists and SkipIfExists is enabled. Retrieving existing properties..." -ForegroundColor Yellow
         $existingProperties = Get-ExistingAppInsightsProperties -BaseName $BaseName -ResourceGroupName $ResourceGroupName -Region $Region
         return $existingProperties
-    }
-    
-    # Manual validation checkpoint
-    if ($ManualValidation) {
-        Wait-ForManualValidation "Starting Application Insights Deployment" "About to deploy Application Insights with Azure Monitor Workspace integration for OTLP support."
     }
     
     # Create parameters file for Application Insights deployment
@@ -55,7 +49,7 @@ function Invoke-ApplicationInsightsDeployment {
             'applicationInsightsName' = @{ value = "$BaseName-ai" }
             'tags' = @{ 
                 value = @{
-                    'Project' = 'AzMon-Ignite-Demo'
+                    'Project' = 'AzMon-Observability-Demo'
                     'Environment' = 'Demo'
                     'Component' = 'Application-Insights'
                 }
@@ -86,10 +80,6 @@ function Invoke-ApplicationInsightsDeployment {
             Write-Host "WARNING: Could not retrieve Application Insights deployment outputs: $($_.Exception.Message)" -ForegroundColor Yellow
             Write-Host "Attempting to get outputs from existing resource..." -ForegroundColor Yellow
             Get-ExistingAppInsightsProperties -BaseName $BaseName -ResourceGroupName $ResourceGroupName -Region $Region
-        }
-        
-        if ($ManualValidation) {
-            Wait-ForManualValidation "Application Insights Deployed" "Verify Application Insights in the portal. Check that OTLP endpoints are available."
         }
     } else {
         Write-Host "ERROR: Application Insights deployment failed!" -ForegroundColor Red
@@ -182,53 +172,66 @@ function Get-ExistingAppInsightsProperties {
         
         Write-Host "Debug: Application Insights Resource ID: $aiResourceId" -ForegroundColor Gray
         
-        # Use Azure REST API to get details with preview API version
+        # Get basic Application Insights properties using Azure CLI
+        Write-Host "Getting Application Insights basic properties..." -ForegroundColor Gray
+        
+        # Get connection string using Azure CLI
+        $connectionString = az monitor app-insights component show --app $applicationInsightsName --resource-group $ResourceGroupName --query "connectionString" --output tsv 2>$null
+        if ($LASTEXITCODE -ne 0) {
+            throw "Could not retrieve Application Insights connection string"
+        }
+        
+        # Get instrumentation key using Azure CLI  
+        $instrumentationKey = az monitor app-insights component show --app $applicationInsightsName --resource-group $ResourceGroupName --query "instrumentationKey" --output tsv 2>$null
+        if ($LASTEXITCODE -ne 0) {
+            throw "Could not retrieve Application Insights instrumentation key"
+        }
+        
+        # Get app ID using Azure CLI
+        $appId = az monitor app-insights component show --app $applicationInsightsName --resource-group $ResourceGroupName --query "appId" --output tsv 2>$null
+        if ($LASTEXITCODE -ne 0) {
+            throw "Could not retrieve Application Insights app ID"
+        }
+        
+        # Use Azure REST API with preview API version to get advanced properties including OTLP endpoints
+        Write-Host "Getting Application Insights advanced properties via Azure REST API (using 2025-01-23-preview API)..." -ForegroundColor Gray
+        
         $aiDetailsJson = az rest --method GET --url "$aiResourceId" --url-parameters "api-version=2025-01-23-preview" --output json
         
         if (-not $aiDetailsJson) {
-            throw "Could not retrieve Application Insights details"
+            throw "Could not retrieve Application Insights details from REST API"
         }
-        
-        Write-Host "Debug: Raw Application Insights response received" -ForegroundColor Gray
         
         $aiDetails = $aiDetailsJson | ConvertFrom-Json
         
-        if (-not $aiDetails) {
-            throw "Could not parse Application Insights JSON response"
+        if (-not $aiDetails -or -not $aiDetails.properties) {
+            throw "Could not parse Application Insights JSON response or missing properties"
         }
         
-        Write-Host "Debug: Application Insights JSON parsed successfully" -ForegroundColor Gray
-        $memberNames = ($aiDetails | Get-Member -MemberType NoteProperty | Select-Object -ExpandProperty Name) -join ', '
-        Write-Host "Debug: Available properties in response: $memberNames" -ForegroundColor Gray
+        Write-Host "Debug: Application Insights advanced properties retrieved successfully" -ForegroundColor Gray
         
+        # Extract advanced properties from the REST API response
         $properties = $aiDetails.properties
+        $workspaceId = $properties.WorkspaceResourceId
+        $azureMonitorWorkspaceId = $properties.AzureMonitorWorkspaceResourceId
+        $dataCollectionRuleId = $properties.DataCollectionRuleResourceId
+        $otlpMetricsEndpoint = $properties.OTLPMetricsEndpoint
+        $otlpLogsEndpoint = $properties.OTLPLogsEndpoint
+        $otlpTracesEndpoint = $properties.OTLPTracesEndpoint
         
-        if (-not $properties) {
-            Write-Host "Debug: No 'properties' object found in response. Checking for direct properties..." -ForegroundColor Yellow
-            
-            # Try to extract properties directly from the root object
-            $instrumentationKey = $aiDetails.InstrumentationKey
-            $appId = $aiDetails.AppId
-            $workspaceId = $aiDetails.WorkspaceResourceId
-            $azureMonitorWorkspaceId = $aiDetails.AzureMonitorWorkspaceResourceId
-            
-            if (-not $instrumentationKey -and -not $appId) {
-                Write-Host "Debug: Full Application Insights response structure:" -ForegroundColor Gray
-                $aiDetails | ConvertTo-Json -Depth 5 | Write-Host -ForegroundColor Gray
-                throw "No valid Application Insights properties found in response"
+        # If connection string is not found in properties, retrieve it using Azure CLI
+        if ([string]::IsNullOrEmpty($connectionString)) {
+            Write-Host "Debug: Connection string not found in properties, retrieving via Azure CLI..." -ForegroundColor Yellow
+            try {
+                $connectionString = az monitor app-insights component show --app $applicationInsightsName --resource-group $ResourceGroupName --query connectionString --output tsv 2>$null
+                if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrEmpty($connectionString)) {
+                    Write-Host "Debug: Connection string retrieved successfully via Azure CLI" -ForegroundColor Green
+                } else {
+                    Write-Host "WARNING: Could not retrieve connection string via Azure CLI" -ForegroundColor Yellow
+                }
+            } catch {
+                Write-Host "WARNING: Error retrieving connection string via Azure CLI: $($_.Exception.Message)" -ForegroundColor Yellow
             }
-        } else {
-            Write-Host "Debug: Properties object found, extracting values..." -ForegroundColor Gray
-            
-            # Extract properties from the properties object
-            $workspaceId = $properties.WorkspaceResourceId
-            $azureMonitorWorkspaceId = $properties.AzureMonitorWorkspaceResourceId
-            $dataCollectionRuleId = $properties.DataCollectionRuleResourceId
-            $otlpMetricsEndpoint = $properties.OTLPMetricsEndpoint
-            $otlpLogsEndpoint = $properties.OTLPLogsEndpoint
-            $otlpTracesEndpoint = $properties.OTLPTracesEndpoint
-            $instrumentationKey = $properties.InstrumentationKey
-            $appId = $properties.AppId
         }
         
         # Verify that OTLP endpoints are present - these are required for modern Application Insights
@@ -251,6 +254,7 @@ function Get-ExistingAppInsightsProperties {
             applicationInsightsName = @{ value = $applicationInsightsName }
             applicationInsightsId = @{ value = if ($aiDetails.id) { $aiDetails.id } else { "" } }
             instrumentationKey = @{ value = if ($instrumentationKey) { $instrumentationKey } else { "" } }
+            connectionString = @{ value = if ($connectionString) { $connectionString } else { "" } }
             appId = @{ value = if ($appId) { $appId } else { "" } }
             logAnalyticsWorkspaceId = @{ value = if ($workspaceId) { $workspaceId } else { "" } }
             azureMonitorWorkspaceId = @{ value = if ($azureMonitorWorkspaceId) { $azureMonitorWorkspaceId } else { "" } }
@@ -265,6 +269,7 @@ function Get-ExistingAppInsightsProperties {
         Write-Host "   Application Insights: $applicationInsightsName" -ForegroundColor Gray
         Write-Host "   Application Insights ID: $($aiDetails.id)" -ForegroundColor Gray
         Write-Host "   Instrumentation Key: $(if ($instrumentationKey) { $instrumentationKey.Substring(0, [Math]::Min(8, $instrumentationKey.Length)) + '...' } else { 'Not found' })" -ForegroundColor Gray
+        Write-Host "   Connection String: $(if ($connectionString) { 'InstrumentationKey=' + $connectionString.Split(';')[0].Split('=')[1].Substring(0, [Math]::Min(8, $connectionString.Split(';')[0].Split('=')[1].Length)) + '...' } else { 'Not found' })" -ForegroundColor Gray
         Write-Host "   App ID: $(if ($appId) { $appId } else { 'Not found' })" -ForegroundColor Gray
         Write-Host "   Log Analytics Workspace: $(if ($workspaceId) { $workspaceId } else { 'Not found' })" -ForegroundColor Gray
         Write-Host "   Azure Monitor Workspace: $(if ($azureMonitorWorkspaceId) { $azureMonitorWorkspaceId } else { 'Not found' })" -ForegroundColor Gray
@@ -298,6 +303,7 @@ function Get-ExistingAppInsightsProperties {
             applicationInsightsName = @{ value = $applicationInsightsName }
             applicationInsightsId = @{ value = "" }
             instrumentationKey = @{ value = "" }
+            connectionString = @{ value = "" }
             appId = @{ value = "" }
             logAnalyticsWorkspaceId = @{ value = "" }
             azureMonitorWorkspaceId = @{ value = "" }

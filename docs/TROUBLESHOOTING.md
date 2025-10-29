@@ -1,6 +1,6 @@
 # Troubleshooting Guide
 
-This guide covers common issues and their solutions for the Azure Monitor Ignite Demo deployment.
+This guide covers common issues and their solutions for the Azure Monitor Observability Demo deployment.
 
 ## 🚨 Common Deployment Issues
 
