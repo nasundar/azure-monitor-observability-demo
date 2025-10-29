@@ -119,80 +119,95 @@ function Start-ModularDeployment {
     
     try {
         $resourceGroupName = "$BaseName-rg"
-        
+        $stepNumber = 1
+
         # Step 1: Prerequisites
         if (-not $SkipPrerequisites) {
-            Write-Host "`n[STEP 1] PREREQUISITES SETUP" -ForegroundColor Magenta
+            Write-Host "`n[STEP $stepNumber] PREREQUISITES SETUP" -ForegroundColor Magenta
             Write-Host "==============================" -ForegroundColor Magenta
             . "$coreModulesPath\Prerequisites.ps1" -SubscriptionId $SubscriptionId -WaitForFeatures $WaitForFeatures
             Write-Host "✅ Prerequisites completed successfully." -ForegroundColor Green
-        } else {
+        }
+        else {
             Write-Host "`n>> Skipping prerequisites setup as requested." -ForegroundColor Yellow
             Write-Host "Setting subscription context (required for deployment)..." -ForegroundColor Cyan
             Invoke-Command-Safe "az account set --subscription $SubscriptionId" "Set subscription context" $true
         }
+
+        $stepNumber++
         
         # Step 2: Resource Group
-        Write-Host "`n[STEP 2A] RESOURCE GROUP SETUP" -ForegroundColor Magenta
+        Write-Host "`n[STEP $stepNumber] RESOURCE GROUP SETUP" -ForegroundColor Magenta
         Write-Host "================================" -ForegroundColor Magenta
         $rgExists = az group exists --name $resourceGroupName --output tsv
         if ($rgExists -eq "false") {
             Write-Host "Creating resource group: $resourceGroupName" -ForegroundColor Yellow
             az group create --name $resourceGroupName --location $Region --output table
             Write-Host "✅ Resource group created successfully." -ForegroundColor Green
-        } else {
+        }
+        else {
             Write-Host "✅ Resource group '$resourceGroupName' already exists." -ForegroundColor Green
         }
         
+        $stepNumber++
+
         # Step 3: Log Analytics Workspace
         if ($ManualValidation) {
             Wait-ForManualValidation "Starting Log Analytics Workspace Deployment" "About to deploy Log Analytics Workspace for Container Insights."
         }
-        Write-Host "`n[STEP 2B] LOG ANALYTICS WORKSPACE" -ForegroundColor Magenta
+        Write-Host "`n[STEP $stepNumber] LOG ANALYTICS WORKSPACE" -ForegroundColor Magenta
         Write-Host "===================================" -ForegroundColor Magenta
         . "$deploymentModulesPath\Deploy-LogAnalytics.ps1"
         $logAnalyticsResult = Invoke-LogAnalyticsDeployment -ResourceGroupName $resourceGroupName -Region $Region -BaseName $BaseName -SkipIfExists $SkipIfExists
         $script:logAnalyticsOutputs = ConvertTo-Hashtable $logAnalyticsResult
         Write-Host "✅ Log Analytics Workspace deployed successfully." -ForegroundColor Green
         
+        $stepNumber++
+
         # Step 4: Azure Monitor Workspace
         if ($ManualValidation) {
             Wait-ForManualValidation "Starting Azure Monitor Workspace Deployment" "About to deploy Azure Monitor Workspace for Prometheus metrics."
         }
-        Write-Host "`n[STEP 2C] AZURE MONITOR WORKSPACE" -ForegroundColor Magenta
+        Write-Host "`n[STEP $stepNumber] AZURE MONITOR WORKSPACE" -ForegroundColor Magenta
         Write-Host "===================================" -ForegroundColor Magenta
         . "$deploymentModulesPath\Deploy-AzureMonitorWorkspace.ps1"
         $azureMonitorResult = Invoke-AzureMonitorWorkspaceDeployment -ResourceGroupName $resourceGroupName -Region $Region -BaseName $BaseName -SkipIfExists $SkipIfExists
         $script:azureMonitorWorkspaceOutputs = ConvertTo-Hashtable $azureMonitorResult
         Write-Host "✅ Azure Monitor Workspace deployed successfully." -ForegroundColor Green
         
+        $stepNumber++
+
         # Step 5: Application Insights
         if ($ManualValidation) {
             Wait-ForManualValidation "Starting Application Insights Deployment" "About to deploy Application Insights with Azure Monitor Workspace integration for OTLP support."
         }
-        Write-Host "`n[STEP 2D] APPLICATION INSIGHTS" -ForegroundColor Magenta
+        Write-Host "`n[STEP $stepNumber] APPLICATION INSIGHTS" -ForegroundColor Magenta
         Write-Host "================================" -ForegroundColor Magenta
         . "$deploymentModulesPath\Deploy-ApplicationInsights.ps1"
         $appInsightsResult = Invoke-ApplicationInsightsDeployment -ResourceGroupName $resourceGroupName -Region $Region -BaseName $BaseName -SkipIfExists:$SkipIfExists -LogAnalyticsOutputs $script:logAnalyticsOutputs -AzureMonitorWorkspaceOutputs $script:azureMonitorWorkspaceOutputs
         $script:appInsightsOutputs = ConvertTo-Hashtable $appInsightsResult
         Write-Host "✅ Application Insights deployed successfully." -ForegroundColor Green
         
+        $stepNumber++
+
         # Step 6: Grafana
         if ($ManualValidation) {
             Wait-ForManualValidation "Starting Grafana Deployment" "About to deploy Azure Managed Grafana integrated with Azure Monitor Workspaces."
         }
-        Write-Host "`n[STEP 2E] GRAFANA DEPLOYMENT" -ForegroundColor Magenta
+        Write-Host "`n[STEP $stepNumber] GRAFANA DEPLOYMENT" -ForegroundColor Magenta
         Write-Host "==============================" -ForegroundColor Magenta
         . "$deploymentModulesPath\Deploy-Grafana.ps1"
         $grafanaResult = Invoke-GrafanaDeployment -ResourceGroupName $resourceGroupName -Region $Region -BaseName $BaseName -SkipIfExists:$SkipIfExists -AzureMonitorWorkspaceOutputs $script:azureMonitorWorkspaceOutputs -AppInsightsOutputs $script:appInsightsOutputs
         $script:grafanaOutputs = ConvertTo-Hashtable $grafanaResult
         Write-Host "✅ Grafana deployed successfully." -ForegroundColor Green
         
+        $stepNumber++
+
         # Step 7: AKS Cluster
         if ($ManualValidation) {
             Wait-ForManualValidation "Starting AKS Deployment" "About to deploy AKS cluster with Azure Monitor integration. This will create billable resources and may take 10-15 minutes."
         }
-        Write-Host "`n[STEP 2F] AKS CLUSTER" -ForegroundColor Magenta
+        Write-Host "`n[STEP $stepNumber] AKS CLUSTER" -ForegroundColor Magenta
         Write-Host "======================" -ForegroundColor Magenta
         . "$deploymentModulesPath\Deploy-AKS.ps1"
         $aksResult = Invoke-AKSDeployment -ResourceGroupName $resourceGroupName -Region $Region -BaseName $BaseName -SkipIfExists:$SkipIfExists -LogAnalyticsOutputs $script:logAnalyticsOutputs -AzureMonitorWorkspaceOutputs $script:azureMonitorWorkspaceOutputs -AppInsightsOutputs $script:appInsightsOutputs
@@ -203,43 +218,62 @@ function Start-ModularDeployment {
             Wait-ForManualValidation "AKS Cluster Deployed" "Verify AKS cluster in the Azure portal. Check that the cluster is running and monitoring is enabled."
         }
         
+        $stepNumber++
+
         # Step 7.5: Configure AKS Permissions for Azure Monitor Integration (only for otelcollector)
         if ($InstrumentationType -eq "otelcollector") {
             if ($ManualValidation) {
                 Wait-ForManualValidation "Starting AKS Permissions Configuration" "About to configure AKS permissions for Azure Monitor integration (required for OpenTelemetry Collector)."
             }
-            Write-Host "`n[STEP 2G] AKS PERMISSIONS CONFIGURATION" -ForegroundColor Magenta
+            Write-Host "`n[STEP $stepNumber] AKS PERMISSIONS CONFIGURATION" -ForegroundColor Magenta
             Write-Host "=========================================" -ForegroundColor Magenta
             . "$deploymentModulesPath\Configure-AKSPermissions.ps1"
             $aksPermissionsResult = Invoke-AKSPermissionsConfiguration -BaseName $BaseName -ResourceGroupName $resourceGroupName -AksOutputs $script:aksOutputs -AppInsightsOutputs $script:appInsightsOutputs
             Write-Host "✅ AKS permissions configured successfully." -ForegroundColor Green
-        } else {
-            Write-Host "`n[STEP 2G] SKIPPING AKS PERMISSIONS CONFIGURATION" -ForegroundColor Yellow
+        }
+        else {
+            Write-Host "`n[STEP $stepNumber] SKIPPING AKS PERMISSIONS CONFIGURATION" -ForegroundColor Yellow
             Write-Host "=============================================" -ForegroundColor Yellow
             Write-Host "AKS permissions configuration is not required for auto-configuration instrumentation mode." -ForegroundColor Yellow
             $aksPermissionsResult = @{ configurationSkipped = @{ value = $true } }
         }
+
+        $stepNumber++
+
+        # Step 8: Managed Identity
+        if ($ManualValidation) {
+            Wait-ForManualValidation "Starting Managed Identity Deployment" "About to deploy User Assigned Managed Identity for monitoring access"
+        }
+
+        Write-Host "`n[STEP $stepNumber] MANAGED IDENTITY DEPLOYMENT" -ForegroundColor Magenta
+        Write-Host "=================================" -ForegroundColor Magenta
+        . "$deploymentModulesPath\Deploy-ManagedIdentity.ps1"
+        $managedIdentityResult = Invoke-ManagedIdentityDeployment -ResourceGroupName $resourceGroupName -BaseName $BaseName -SkipIfExists:$SkipIfExists
+        $script:managedIdentityOutputs = ConvertTo-Hashtable $managedIdentityResult
+        Write-Host "✅ Managed Identity deployed successfully." -ForegroundColor Green
         
         # Combine all outputs for backward compatibility
         $script:deploymentOutputs = @{
-            resourceGroupName = @{ value = $resourceGroupName }
-            applicationInsightsName = if ($script:appInsightsOutputs.applicationInsightsName) { $script:appInsightsOutputs.applicationInsightsName } else { @{ value = "" } }
-            logAnalyticsWorkspaceId = if ($script:appInsightsOutputs.logAnalyticsWorkspaceId) { $script:appInsightsOutputs.logAnalyticsWorkspaceId } else { @{ value = "" } }
-            azureMonitorWorkspaceId = if ($script:appInsightsOutputs.azureMonitorWorkspaceId) { $script:appInsightsOutputs.azureMonitorWorkspaceId } else { @{ value = "" } }
+            resourceGroupName            = @{ value = $resourceGroupName }
+            applicationInsightsName      = if ($script:appInsightsOutputs.applicationInsightsName) { $script:appInsightsOutputs.applicationInsightsName } else { @{ value = "" } }
+            logAnalyticsWorkspaceId      = if ($script:appInsightsOutputs.logAnalyticsWorkspaceId) { $script:appInsightsOutputs.logAnalyticsWorkspaceId } else { @{ value = "" } }
+            azureMonitorWorkspaceId      = if ($script:appInsightsOutputs.azureMonitorWorkspaceId) { $script:appInsightsOutputs.azureMonitorWorkspaceId } else { @{ value = "" } }
             dataCollectionRuleResourceId = if ($script:appInsightsOutputs.dataCollectionRuleResourceId) { $script:appInsightsOutputs.dataCollectionRuleResourceId } else { @{ value = "" } }
-            otlpMetricsEndpoint = if ($script:appInsightsOutputs.otlpMetricsEndpoint) { $script:appInsightsOutputs.otlpMetricsEndpoint } else { @{ value = "" } }
-            otlpLogsEndpoint = if ($script:appInsightsOutputs.otlpLogsEndpoint) { $script:appInsightsOutputs.otlpLogsEndpoint } else { @{ value = "" } }
-            otlpTracesEndpoint = if ($script:appInsightsOutputs.otlpTracesEndpoint) { $script:appInsightsOutputs.otlpTracesEndpoint } else { @{ value = "" } }
-            aksClusterName = if ($script:aksOutputs.aksClusterName) { $script:aksOutputs.aksClusterName } else { @{ value = "" } }
-            grafanaName = if ($script:grafanaOutputs.grafanaName) { $script:grafanaOutputs.grafanaName } else { @{ value = "" } }
-            grafanaEndpoint = if ($script:grafanaOutputs.grafanaEndpoint) { $script:grafanaOutputs.grafanaEndpoint } else { @{ value = "" } }
+            otlpMetricsEndpoint          = if ($script:appInsightsOutputs.otlpMetricsEndpoint) { $script:appInsightsOutputs.otlpMetricsEndpoint } else { @{ value = "" } }
+            otlpLogsEndpoint             = if ($script:appInsightsOutputs.otlpLogsEndpoint) { $script:appInsightsOutputs.otlpLogsEndpoint } else { @{ value = "" } }
+            otlpTracesEndpoint           = if ($script:appInsightsOutputs.otlpTracesEndpoint) { $script:appInsightsOutputs.otlpTracesEndpoint } else { @{ value = "" } }
+            aksClusterName               = if ($script:aksOutputs.aksClusterName) { $script:aksOutputs.aksClusterName } else { @{ value = "" } }
+            grafanaName                  = if ($script:grafanaOutputs.grafanaName) { $script:grafanaOutputs.grafanaName } else { @{ value = "" } }
+            grafanaEndpoint              = if ($script:grafanaOutputs.grafanaEndpoint) { $script:grafanaOutputs.grafanaEndpoint } else { @{ value = "" } }
+            managedIdentityName          = if ($script:managedIdentityOutputs.managedIdentityName) { $script:managedIdentityOutputs.managedIdentityName } else { @{ value = "" } }
         }
         
         # Step 8: OTEL Demo
         if ($ManualValidation) {
             $instrumentationDescription = if ($InstrumentationType -eq "otelcollector") {
                 "About to deploy OpenTelemetry demo with OpenTelemetry Collector to AKS cluster. Verify that kubectl/helm are installed and AKS is accessible."
-            } else {
+            }
+            else {
                 "About to deploy OpenTelemetry demo with auto-configuration to AKS cluster. Verify that kubectl/helm are installed and AKS is accessible."
             }
             Wait-ForManualValidation "Starting OTEL Demo Deployment" $instrumentationDescription
@@ -261,7 +295,8 @@ function Start-ModularDeployment {
         Write-Host "`n=== DEPLOYMENT COMPLETED SUCCESSFULLY ===" -ForegroundColor Green
         Write-Host "===========================================" -ForegroundColor Green
         
-    } catch {
+    }
+    catch {
         Write-Host "`n*** DEPLOYMENT FAILED ***" -ForegroundColor Red
         Write-Host "===========================" -ForegroundColor Red
         Write-Host "Error Details: $($_.Exception.Message)" -ForegroundColor Red
@@ -304,7 +339,8 @@ function Show-FinalSummary {
         Write-Host "Jaeger: $($script:otelOutputs.jaegerUrl)" -ForegroundColor White
         Write-Host "Load Generator: $($script:otelOutputs.loadGenUrl)" -ForegroundColor White
         Write-Host "Feature Flags: $($script:otelOutputs.featureFlagsUrl)" -ForegroundColor White
-    } elseif ($script:otelOutputs -and $script:otelOutputs.portForwardCommand) {
+    }
+    elseif ($script:otelOutputs -and $script:otelOutputs.portForwardCommand) {
         Write-Host "`nOpenTelemetry Demo Access (Port Forward):" -ForegroundColor Cyan
         Write-Host "Command: $($script:otelOutputs.portForwardCommand)" -ForegroundColor White
         Write-Host "Then access: http://localhost:8080/" -ForegroundColor White
@@ -316,7 +352,8 @@ function Show-FinalSummary {
     Write-Host "✅ The OTEL demo generates traces, metrics, and logs automatically" -ForegroundColor White
     if ($InstrumentationType -eq "otelcollector") {
         Write-Host "✅ OpenTelemetry Collector deployed for advanced telemetry processing" -ForegroundColor White
-    } else {
+    }
+    else {
         Write-Host "✅ Auto-configuration instrumentation enabled for simplified setup" -ForegroundColor White
     }
     
