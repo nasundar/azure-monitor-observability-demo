@@ -1,0 +1,21 @@
+﻿{
+    "contentVersion":  "1.0.0.0",
+    "$schema":  "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+    "parameters":  {
+                       "managedIdentityResourceId":  {
+                                                         "value":  "/subscriptions/d0ec37a4-206c-4f76-8410-8cdb6229974c/resourcegroups/DemoApp-rg/providers/Microsoft.ManagedIdentity/userAssignedIdentities/demoapp-MSI"
+                                                     },
+                       "tags":  {
+                                    "value":  {
+                                                  "environment":  "demo",
+                                                  "project":  "azmon-ignite"
+                                              }
+                                },
+                       "baseName":  {
+                                        "value":  "demoapp"
+                                    },
+                       "serviceGroupName":  {
+                                                "value":  "demoapp-SG"
+                                            }
+                   }
+}

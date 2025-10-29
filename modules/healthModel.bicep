@@ -8,7 +8,7 @@ param tags object = {}
 param managedIdentityResourceId string
 
 @description('Service Group ID for the Health Model scope')
-param serviceGroupId string
+param serviceGroupName string
 
 // Variables
 var healthModelName = '${basename}-HM'
@@ -27,7 +27,7 @@ resource healthModel 'Microsoft.CloudHealth/healthmodels@2025-05-01-preview' = {
     discovery: {
       addRecommendedSignals: 'Enabled'
       identity: managedIdentityResourceId
-      scope: serviceGroupId
+      scope: '/providers/Microsoft.Management/serviceGroups/${serviceGroupName}'
     }
   }
 }
