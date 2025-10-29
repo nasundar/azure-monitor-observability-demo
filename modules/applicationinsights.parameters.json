@@ -1,19 +1,19 @@
-﻿{
-    "contentVersion":  "1.0.0.0",
-    "$schema":  "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
-    "parameters":  {
-                       "tags":  {
-                                    "value":  {
-                                                  "Environment":  "Demo",
-                                                  "Project":  "AzMon-Ignite-Demo",
-                                                  "Component":  "Application-Insights"
-                                              }
-                                },
-                       "location":  {
-                                        "value":  "southcentralus"
-                                    },
-                       "applicationInsightsName":  {
-                                                       "value":  "Naga-AzMon-Ignite-Demo-v2-ai"
-                                                   }
-                   }
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "tags": {
+      "value": {
+        "Component": "Application-Insights",
+        "Project": "AzMon-Observability-Demo",
+        "Environment": "Demo"
+      }
+    },
+    "applicationInsightsName": {
+      "value": "Naga-AzMon-test-v2-ai"
+    },
+    "location": {
+      "value": "southcentralus"
+    }
+  }
 }

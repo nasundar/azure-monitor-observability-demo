@@ -1,0 +1,25 @@
+# Generated deployment files - these are created by the PowerShell scripts
+modules/otel-demo-deployment.yaml
+
+# Parameter files with real values - create local copies for your environment
+*.parameters.local.json
+
+# PowerShell execution policy bypass files
+*.ps1.bak
+
+# Azure CLI cache
+.azure/
+
+# VS Code settings (if project-specific)
+.vscode/settings.json
+
+# Temporary files
+*.tmp
+*.temp
+
+# Log files
+*.log
+
+# Backup files
+*~
+*.bak

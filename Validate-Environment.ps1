@@ -215,8 +215,6 @@ Write-Host "`n[5] BICEP TEMPLATES" -ForegroundColor Magenta
 Write-Host "====================" -ForegroundColor Magenta
 
 $bicepFiles = @(
-    "modules\loganalytics.bicep",
-    "modules\azuremonitorworkspace.bicep",
     "modules\applicationinsights.bicep",
     "modules\aks.bicep",
     "modules\grafana.bicep"

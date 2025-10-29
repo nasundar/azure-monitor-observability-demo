@@ -29,7 +29,19 @@ param(
     [switch]$WaitForFeatures,
     
     [Parameter(Mandatory = $false, HelpMessage = "Enable manual validation checkpoints")]
-    [switch]$ManualValidation
+    [switch]$ManualValidation,
+    
+    [Parameter(Mandatory = $false, HelpMessage = "Metrics temporality preference: delta or cumulative")]
+    [ValidateSet("delta", "cumulative")]
+    [string]$MetricsTemporalityPreference = "cumulative",
+    
+    [Parameter(Mandatory = $false, HelpMessage = "Metrics histogram aggregation type")]
+    [ValidateSet("base2_exponential_bucket_histogram", "explicit_bucket_histogram")]
+    [string]$MetricsDefaultHistogramAggregation = "explicit_bucket_histogram",
+    
+    [Parameter(Mandatory = $false, HelpMessage = "OpenTelemetry instrumentation type")]
+    [ValidateSet("otelcollector", "autoconfiguration")]
+    [string]$InstrumentationType = "autoconfiguration"
 )
 
 # Import core modules
@@ -88,8 +100,11 @@ if ([string]::IsNullOrEmpty($OtelNamespace)) {
     $OtelNamespace = "otel-demo" 
 }
 
+# Set global ManualValidation flag for Wait-ForManualValidation function
+$global:ManualValidation = $ManualValidation
+
 function Start-ModularDeployment {
-    Write-Host "Azure Monitor Ignite Demo - Modular Deployment" -ForegroundColor Magenta
+    Write-Host "Azure Monitor Observability Demo - Modular Deployment" -ForegroundColor Magenta
     Write-Host "===============================================" -ForegroundColor Magenta
     Write-Host "Subscription ID: $SubscriptionId" -ForegroundColor Yellow
     Write-Host "Region: $Region" -ForegroundColor Yellow
@@ -100,6 +115,7 @@ function Start-ModularDeployment {
     Write-Host "OTEL Namespace: $OtelNamespace" -ForegroundColor Yellow
     Write-Host "Wait For Features: $WaitForFeatures" -ForegroundColor Yellow
     Write-Host "Manual Validation: $ManualValidation" -ForegroundColor Yellow
+    Write-Host "Instrumentation Type: $InstrumentationType" -ForegroundColor Yellow
     
     try {
         $resourceGroupName = "$BaseName-rg"
@@ -129,6 +145,9 @@ function Start-ModularDeployment {
         }
         
         # Step 3: Log Analytics Workspace
+        if ($ManualValidation) {
+            Wait-ForManualValidation "Starting Log Analytics Workspace Deployment" "About to deploy Log Analytics Workspace for Container Insights."
+        }
         Write-Host "`n[STEP 2B] LOG ANALYTICS WORKSPACE" -ForegroundColor Magenta
         Write-Host "===================================" -ForegroundColor Magenta
         . "$deploymentModulesPath\Deploy-LogAnalytics.ps1"
@@ -137,6 +156,9 @@ function Start-ModularDeployment {
         Write-Host "✅ Log Analytics Workspace deployed successfully." -ForegroundColor Green
         
         # Step 4: Azure Monitor Workspace
+        if ($ManualValidation) {
+            Wait-ForManualValidation "Starting Azure Monitor Workspace Deployment" "About to deploy Azure Monitor Workspace for Prometheus metrics."
+        }
         Write-Host "`n[STEP 2C] AZURE MONITOR WORKSPACE" -ForegroundColor Magenta
         Write-Host "===================================" -ForegroundColor Magenta
         . "$deploymentModulesPath\Deploy-AzureMonitorWorkspace.ps1"
@@ -145,6 +167,9 @@ function Start-ModularDeployment {
         Write-Host "✅ Azure Monitor Workspace deployed successfully." -ForegroundColor Green
         
         # Step 5: Application Insights
+        if ($ManualValidation) {
+            Wait-ForManualValidation "Starting Application Insights Deployment" "About to deploy Application Insights with Azure Monitor Workspace integration for OTLP support."
+        }
         Write-Host "`n[STEP 2D] APPLICATION INSIGHTS" -ForegroundColor Magenta
         Write-Host "================================" -ForegroundColor Magenta
         . "$deploymentModulesPath\Deploy-ApplicationInsights.ps1"
@@ -153,27 +178,47 @@ function Start-ModularDeployment {
         Write-Host "✅ Application Insights deployed successfully." -ForegroundColor Green
         
         # Step 6: Grafana
+        if ($ManualValidation) {
+            Wait-ForManualValidation "Starting Grafana Deployment" "About to deploy Azure Managed Grafana integrated with Azure Monitor Workspaces."
+        }
         Write-Host "`n[STEP 2E] GRAFANA DEPLOYMENT" -ForegroundColor Magenta
         Write-Host "==============================" -ForegroundColor Magenta
         . "$deploymentModulesPath\Deploy-Grafana.ps1"
-        $grafanaResult = Invoke-GrafanaDeployment -ResourceGroupName $resourceGroupName -Region $Region -BaseName $BaseName -SkipIfExists:$SkipIfExists -AzureMonitorWorkspaceOutputs $script:azureMonitorWorkspaceOutputs -AppInsightsOutputs $script:appInsightsOutputs -ManualValidation $ManualValidation
+        $grafanaResult = Invoke-GrafanaDeployment -ResourceGroupName $resourceGroupName -Region $Region -BaseName $BaseName -SkipIfExists:$SkipIfExists -AzureMonitorWorkspaceOutputs $script:azureMonitorWorkspaceOutputs -AppInsightsOutputs $script:appInsightsOutputs
         $script:grafanaOutputs = ConvertTo-Hashtable $grafanaResult
         Write-Host "✅ Grafana deployed successfully." -ForegroundColor Green
         
         # Step 7: AKS Cluster
+        if ($ManualValidation) {
+            Wait-ForManualValidation "Starting AKS Deployment" "About to deploy AKS cluster with Azure Monitor integration. This will create billable resources and may take 10-15 minutes."
+        }
         Write-Host "`n[STEP 2F] AKS CLUSTER" -ForegroundColor Magenta
         Write-Host "======================" -ForegroundColor Magenta
         . "$deploymentModulesPath\Deploy-AKS.ps1"
-        $aksResult = Invoke-AKSDeployment -ResourceGroupName $resourceGroupName -Region $Region -BaseName $BaseName -SkipIfExists:$SkipIfExists -LogAnalyticsOutputs $script:logAnalyticsOutputs -AzureMonitorWorkspaceOutputs $script:azureMonitorWorkspaceOutputs -AppInsightsOutputs $script:appInsightsOutputs -ManualValidation $ManualValidation
+        $aksResult = Invoke-AKSDeployment -ResourceGroupName $resourceGroupName -Region $Region -BaseName $BaseName -SkipIfExists:$SkipIfExists -LogAnalyticsOutputs $script:logAnalyticsOutputs -AzureMonitorWorkspaceOutputs $script:azureMonitorWorkspaceOutputs -AppInsightsOutputs $script:appInsightsOutputs
         $script:aksOutputs = ConvertTo-Hashtable $aksResult
         Write-Host "✅ AKS cluster deployed successfully." -ForegroundColor Green
         
-        # Step 7.5: Configure AKS Permissions for Azure Monitor Integration
-        Write-Host "`n[STEP 2G] AKS PERMISSIONS CONFIGURATION" -ForegroundColor Magenta
-        Write-Host "=========================================" -ForegroundColor Magenta
-        . "$deploymentModulesPath\Configure-AKSPermissions.ps1"
-        $aksPermissionsResult = Invoke-AKSPermissionsConfiguration -BaseName $BaseName -ResourceGroupName $resourceGroupName -AksOutputs $script:aksOutputs -AppInsightsOutputs $script:appInsightsOutputs -ManualValidation $ManualValidation
-        Write-Host "✅ AKS permissions configured successfully." -ForegroundColor Green
+        if ($ManualValidation) {
+            Wait-ForManualValidation "AKS Cluster Deployed" "Verify AKS cluster in the Azure portal. Check that the cluster is running and monitoring is enabled."
+        }
+        
+        # Step 7.5: Configure AKS Permissions for Azure Monitor Integration (only for otelcollector)
+        if ($InstrumentationType -eq "otelcollector") {
+            if ($ManualValidation) {
+                Wait-ForManualValidation "Starting AKS Permissions Configuration" "About to configure AKS permissions for Azure Monitor integration (required for OpenTelemetry Collector)."
+            }
+            Write-Host "`n[STEP 2G] AKS PERMISSIONS CONFIGURATION" -ForegroundColor Magenta
+            Write-Host "=========================================" -ForegroundColor Magenta
+            . "$deploymentModulesPath\Configure-AKSPermissions.ps1"
+            $aksPermissionsResult = Invoke-AKSPermissionsConfiguration -BaseName $BaseName -ResourceGroupName $resourceGroupName -AksOutputs $script:aksOutputs -AppInsightsOutputs $script:appInsightsOutputs
+            Write-Host "✅ AKS permissions configured successfully." -ForegroundColor Green
+        } else {
+            Write-Host "`n[STEP 2G] SKIPPING AKS PERMISSIONS CONFIGURATION" -ForegroundColor Yellow
+            Write-Host "=============================================" -ForegroundColor Yellow
+            Write-Host "AKS permissions configuration is not required for auto-configuration instrumentation mode." -ForegroundColor Yellow
+            $aksPermissionsResult = @{ configurationSkipped = @{ value = $true } }
+        }
         
         # Combine all outputs for backward compatibility
         $script:deploymentOutputs = @{
@@ -191,12 +236,24 @@ function Start-ModularDeployment {
         }
         
         # Step 8: OTEL Demo
-        Write-Host "`n[STEP 3] OPENTELEMETRY DEMO" -ForegroundColor Magenta
-        Write-Host "=============================" -ForegroundColor Magenta
+        if ($ManualValidation) {
+            $instrumentationDescription = if ($InstrumentationType -eq "otelcollector") {
+                "About to deploy OpenTelemetry demo with OpenTelemetry Collector to AKS cluster. Verify that kubectl/helm are installed and AKS is accessible."
+            } else {
+                "About to deploy OpenTelemetry demo with auto-configuration to AKS cluster. Verify that kubectl/helm are installed and AKS is accessible."
+            }
+            Wait-ForManualValidation "Starting OTEL Demo Deployment" $instrumentationDescription
+        }
+        Write-Host "`n[STEP 3] OPENTELEMETRY DEMO ($InstrumentationType)" -ForegroundColor Magenta
+        Write-Host "======================================" -ForegroundColor Magenta
         . "$deploymentModulesPath\Deploy-OTELDemo.ps1"
-        $otelResult = Invoke-OTELDemoDeployment -ResourceGroupName $resourceGroupName -BaseName $BaseName -SkipOtelDemo:$SkipOtelDemo -DeploymentOutputs $script:deploymentOutputs -AppInsightsOutputs $script:appInsightsOutputs -AksOutputs $script:aksOutputs
+        $otelResult = Invoke-OTELDemoDeployment -ResourceGroupName $resourceGroupName -BaseName $BaseName -SkipOtelDemo:$SkipOtelDemo -DeploymentOutputs $script:deploymentOutputs -AppInsightsOutputs $script:appInsightsOutputs -AksOutputs $script:aksOutputs -MetricsTemporalityPreference $MetricsTemporalityPreference -MetricsDefaultHistogramAggregation $MetricsDefaultHistogramAggregation -InstrumentationType $InstrumentationType
         $script:otelOutputs = ConvertTo-Hashtable $otelResult
         Write-Host "✅ OpenTelemetry demo deployed successfully." -ForegroundColor Green
+        
+        if ($ManualValidation) {
+            Wait-ForManualValidation "OTEL Demo Deployed" "Verify that OTEL demo pods are running. Check with 'kubectl get pods -n otel-demo' and 'kubectl get services -n otel-demo'."
+        }
         
         # Final Summary
         Show-FinalSummary
@@ -257,6 +314,11 @@ function Show-FinalSummary {
     Write-Host "✅ AKS Azure Monitor add-on automatically collects telemetry" -ForegroundColor White
     Write-Host "✅ View data in Azure Portal > Application Insights" -ForegroundColor White
     Write-Host "✅ The OTEL demo generates traces, metrics, and logs automatically" -ForegroundColor White
+    if ($InstrumentationType -eq "otelcollector") {
+        Write-Host "✅ OpenTelemetry Collector deployed for advanced telemetry processing" -ForegroundColor White
+    } else {
+        Write-Host "✅ Auto-configuration instrumentation enabled for simplified setup" -ForegroundColor White
+    }
     
     Write-Host "`nUseful Commands:" -ForegroundColor Cyan
     if ($script:deploymentOutputs) {
