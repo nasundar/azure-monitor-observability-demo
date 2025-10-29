@@ -3,7 +3,7 @@
     "$schema":  "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
     "parameters":  {
                        "managedIdentityResourceId":  {
-                                                         "value":  "/subscriptions/d0ec37a4-206c-4f76-8410-8cdb6229974c/resourcegroups/DemoApp-rg/providers/Microsoft.ManagedIdentity/userAssignedIdentities/demoapp-MSI"
+                                                         "value":  "/subscriptions/d0ec37a4-206c-4f76-8410-8cdb6229974c/resourcegroups/DemoApp-rg/providers/Microsoft.ManagedIdentity/userAssignedIdentities/demoapp1-MSI"
                                                      },
                        "tags":  {
                                     "value":  {
@@ -12,7 +12,7 @@
                                               }
                                 },
                        "baseName":  {
-                                        "value":  "demoapp"
+                                        "value":  "demoapp1"
                                     },
                        "serviceGroupName":  {
                                                 "value":  "demoapp-SG"

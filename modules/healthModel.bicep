@@ -20,7 +20,7 @@ resource healthModel 'Microsoft.CloudHealth/healthmodels@2025-05-01-preview' = {
       '${managedIdentityResourceId}': {}
     }
   }
-  location: 'canadacentral' // Health Models are only available in Canada Central or UK South
+  location: 'uksouth' // Health Models are only available in Canada Central or UK South
   name: healthModelName
   tags: tags
   properties: {
