@@ -41,7 +41,7 @@ function Invoke-ServiceGroupMembersDeployment {
                 Write-Host "`n=== Adding Member '$resourceName' to Service Group '$sgName' ===" -ForegroundColor Gray
                 $resourceId = $checkResult.id
                 $apiUrl = "https://management.azure.com/$resourceId/providers/Microsoft.Relationships/serviceGroupMember/$resourceName-sgm-$sgName`?api-version=2023-09-01-preview"
-                $response = az rest --method PUT --url $apiUrl --body $requestPayload --output json | ConvertFrom-Json
+                az rest --method PUT --url $apiUrl --body $requestPayload --output json | ConvertFrom-Json
                 Write-Host "`nSuccessfully added member '$resourceName' to Service Group '$sgName'" -ForegroundColor Green
             }
             else {
