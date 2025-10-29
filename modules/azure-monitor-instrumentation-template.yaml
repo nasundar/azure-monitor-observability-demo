@@ -1,0 +1,10 @@
+apiVersion: monitor.azure.com/v1
+kind: Instrumentation
+metadata:
+  name: default
+  namespace: otel-demo
+spec:
+  settings:
+    autoInstrumentationPlatforms: []
+  destination:
+    applicationInsightsConnectionString: "{{APPLICATION_INSIGHTS_CONNECTION_STRING}}"

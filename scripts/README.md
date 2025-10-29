@@ -1,6 +1,6 @@
 # Scripts Directory
 
-Modular PowerShell scripts for Azure Monitor Ignite Demo deployment.
+Modular PowerShell scripts for Azure Monitor Observability Demo deployment.
 
 ## Structure
 
@@ -17,7 +17,6 @@ scripts/
 │   ├── Configure-AKSPermissions.ps1  # AKS managed identity setup
 │   └── ConfigMap-Utilities.ps1      # Kubernetes ConfigMap utilities
 └── bicep/                   # Azure Resource Manager templates
-    ├── loganalytics.bicep   # Log Analytics workspace template
     ├── appinsights.bicep    # Application Insights template
     └── aks.bicep           # AKS cluster template
 ```

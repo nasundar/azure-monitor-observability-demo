@@ -1,6 +1,6 @@
 # AKS Monitoring Configuration Guide
 
-This guide explains how to configure Container Insights and Prometheus monitoring for both new and existing AKS clusters in the Azure Monitor Ignite Demo.
+This guide explains how to configure Container Insights and Prometheus monitoring for both new and existing AKS clusters in the Azure Monitor Observability Demo.
 
 ## Overview
 

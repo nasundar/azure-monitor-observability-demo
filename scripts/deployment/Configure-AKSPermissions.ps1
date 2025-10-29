@@ -18,8 +18,7 @@ function Invoke-AKSPermissionsConfiguration {
         [string]$BaseName,
         [string]$ResourceGroupName,
         [hashtable]$AksOutputs = @{},
-        [hashtable]$AppInsightsOutputs = @{},
-        [bool]$ManualValidation = $true
+        [hashtable]$AppInsightsOutputs = @{}
     )
     
     Write-Host "`n=== CONFIGURING AKS PERMISSIONS ===" -ForegroundColor Magenta
@@ -43,10 +42,6 @@ function Invoke-AKSPermissionsConfiguration {
     Write-Host "AKS Cluster: $clusterName" -ForegroundColor Gray
     Write-Host "Resource Group: $ResourceGroupName" -ForegroundColor Gray
     Write-Host "DCR Resource ID: $dcrResourceId" -ForegroundColor Gray
-    
-    if ($ManualValidation) {
-        Wait-ForManualValidation "Starting AKS Permissions Configuration" "About to assign Monitoring Metrics Publisher role to AKS agent pool managed identity on the Data Collection Rule."
-    }
     
     # Get AKS agent pool managed identity
     Write-Host "`n=== Getting AKS Agent Pool Managed Identity ===" -ForegroundColor Cyan
@@ -141,10 +136,6 @@ function Invoke-AKSPermissionsConfiguration {
         
     } catch {
         Write-Host "WARNING: Could not verify role assignment, but assignment may have succeeded" -ForegroundColor Yellow
-    }
-    
-    if ($ManualValidation) {
-        Wait-ForManualValidation "AKS Permissions Configured" "AKS agent pool managed identity has been granted Monitoring Metrics Publisher role on the DCR. This enables OpenTelemetry metrics collection."
     }
     
     # Return configuration results
