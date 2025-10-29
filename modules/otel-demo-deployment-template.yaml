@@ -11841,8 +11841,6 @@ spec:
               value: explicit_bucket_histogram
             - name: CURRENCY_PORT
               value: "8080"
-            - name: OTEL_EXPORTER_OTLP_ENDPOINT
-              value: http://$(OTEL_COLLECTOR_NAME):4317
             - name: VERSION
               value: '2.0.2'
             - name: OTEL_RESOURCE_ATTRIBUTES
