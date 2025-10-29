@@ -33,17 +33,19 @@ function Test-Requirement {
             Write-Host " ✓ PASS" -ForegroundColor Green
             $script:validationPassed += $Name
             return $true
-        } else {
+        }
+        else {
             if ($Critical) {
                 Write-Host " ✗ FAIL" -ForegroundColor Red
                 $script:validationErrors += @{
-                    Name = $Name
+                    Name         = $Name
                     Instructions = $InstallInstructions
                 }
-            } else {
+            }
+            else {
                 Write-Host " ⚠ WARNING" -ForegroundColor Yellow
                 $script:validationWarnings += @{
-                    Name = $Name
+                    Name         = $Name
                     Instructions = $InstallInstructions
                 }
             }
@@ -54,16 +56,17 @@ function Test-Requirement {
         if ($Critical) {
             Write-Host " ✗ FAIL (Exception)" -ForegroundColor Red
             $script:validationErrors += @{
-                Name = $Name
+                Name         = $Name
                 Instructions = $InstallInstructions
-                Error = $_.Exception.Message
+                Error        = $_.Exception.Message
             }
-        } else {
+        }
+        else {
             Write-Host " ⚠ WARNING" -ForegroundColor Yellow
             $script:validationWarnings += @{
-                Name = $Name
+                Name         = $Name
                 Instructions = $InstallInstructions
-                Error = $_.Exception.Message
+                Error        = $_.Exception.Message
             }
         }
         return $false
@@ -85,22 +88,22 @@ Test-Requirement `
 Test-Requirement `
     -Name "Azure CLI 2.50.0+" `
     -Test { 
-        $azVersion = (az version --output json 2>$null | ConvertFrom-Json).'azure-cli'
-        if ($azVersion) {
-            $version = [version]$azVersion
-            return $version -ge [version]"2.50.0"
-        }
-        return $false
-    } `
+    $azVersion = (az version --output json 2>$null | ConvertFrom-Json).'azure-cli'
+    if ($azVersion) {
+        $version = [version]$azVersion
+        return $version -ge [version]"2.50.0"
+    }
+    return $false
+} `
     -InstallInstructions "Install: winget install Microsoft.AzureCLI" `
     -Critical $true
 
 Test-Requirement `
     -Name "kubectl CLI" `
     -Test { 
-        $null = kubectl version --client 2>$null
-        return $LASTEXITCODE -eq 0
-    } `
+    $null = kubectl version --client 2>$null
+    return $LASTEXITCODE -eq 0
+} `
     -InstallInstructions "Install: az aks install-cli" `
     -Critical $false
 
@@ -114,9 +117,9 @@ if (-not $SkipAzureLogin) {
     Test-Requirement `
         -Name "Azure CLI login" `
         -Test { 
-            $account = az account show 2>$null | ConvertFrom-Json
-            return $null -ne $account
-        } `
+        $account = az account show 2>$null | ConvertFrom-Json
+        return $null -ne $account
+    } `
         -InstallInstructions "Run: az login" `
         -Critical $true
     
@@ -126,7 +129,8 @@ if (-not $SkipAzureLogin) {
         Write-Host "  → Subscription: $($account.name)" -ForegroundColor Gray
         Write-Host "  → Tenant: $($account.tenantId)" -ForegroundColor Gray
     }
-} else {
+}
+else {
     Write-Host "`n[2] AZURE AUTHENTICATION - SKIPPED" -ForegroundColor Yellow
 }
 
@@ -150,6 +154,8 @@ $requiredFiles = @(
     @{ Path = "scripts\deployment\Deploy-RoleAssignment.ps1"; Type = "Deployment" },
     @{ Path = "scripts\deployment\Deploy-ServiceGroup.ps1"; Type = "Deployment" }
     @{ Path = "scripts\deployment\Deploy-ServiceGroupRoleAssignment.ps1"; Type = "Deployment" },
+    @{ Path = "scripts\deployment\Deploy-HealthModel.ps1"; Type = "Deployment" },
+    @{ Path = "scripts\deployment\Deploy-ActionGroup.ps1"; Type = "Deployment" },
     @{ Path = "scripts\deployment\ConfigMap-Utilities.ps1"; Type = "Utility" },
     @{ Path = "scripts\utilities\Resource-Checks.ps1"; Type = "Utility" }
 )
@@ -159,11 +165,12 @@ foreach ($file in $requiredFiles) {
     $fullPath = Join-Path $PSScriptRoot $file.Path
     if (Test-Path $fullPath) {
         Write-Host "  ✓ $($file.Type): $($file.Path)" -ForegroundColor Green
-    } else {
+    }
+    else {
         Write-Host "  ✗ MISSING: $($file.Path)" -ForegroundColor Red
         $filesMissing++
         $script:validationErrors += @{
-            Name = "File: $($file.Path)"
+            Name         = "File: $($file.Path)"
             Instructions = "File is missing from project structure"
         }
     }
@@ -180,7 +187,7 @@ Write-Host "`n[4] SCRIPT SYNTAX VALIDATION" -ForegroundColor Magenta
 Write-Host "==============================" -ForegroundColor Magenta
 
 $scriptFiles = Get-ChildItem -Path $PSScriptRoot -Recurse -Filter "*.ps1" | 
-    Where-Object { $_.FullName -notlike '*\.git\*' -and $_.FullName -notlike '*\tools\*' }
+Where-Object { $_.FullName -notlike '*\.git\*' -and $_.FullName -notlike '*\tools\*' }
 
 $syntaxErrors = 0
 foreach ($script in $scriptFiles) {
@@ -191,7 +198,8 @@ foreach ($script in $scriptFiles) {
         if ($Detailed) {
             Write-Host "  ✓ $($script.Name)" -ForegroundColor Green
         }
-    } else {
+    }
+    else {
         Write-Host "  ✗ $($script.Name): $($errors.Count) error(s)" -ForegroundColor Red
         $syntaxErrors++
         if ($Detailed) {
@@ -204,10 +212,11 @@ foreach ($script in $scriptFiles) {
 
 if ($syntaxErrors -eq 0) {
     Write-Host "  All $($scriptFiles.Count) scripts passed syntax validation ✓" -ForegroundColor Green
-} else {
+}
+else {
     Write-Host "  $syntaxErrors script(s) have syntax errors ✗" -ForegroundColor Red
     $script:validationErrors += @{
-        Name = "Script Syntax"
+        Name         = "Script Syntax"
         Instructions = "Fix syntax errors before deployment. Use -Detailed flag for details."
     }
 }
@@ -228,6 +237,8 @@ $bicepFiles = @(
     "modules\msiRoleAssignment.bicep",
     "modules\serviceGroup.bicep",
     "modules\serviceGroupRoleAssignment.json",
+    "modules\healthModel.bicep",
+    "modules\actiongroup.bicep"
 )
 
 $bicepMissing = 0
@@ -235,7 +246,8 @@ foreach ($bicep in $bicepFiles) {
     $fullPath = Join-Path $PSScriptRoot $bicep
     if (Test-Path $fullPath) {
         Write-Host "  ✓ $bicep" -ForegroundColor Green
-    } else {
+    }
+    else {
         Write-Host "  ✗ MISSING: $bicep" -ForegroundColor Red
         $bicepMissing++
     }
@@ -243,9 +255,10 @@ foreach ($bicep in $bicepFiles) {
 
 if ($bicepMissing -eq 0) {
     Write-Host "`n  All $($bicepFiles.Count) Bicep templates found ✓" -ForegroundColor Green
-} else {
+}
+else {
     $script:validationWarnings += @{
-        Name = "Bicep Templates"
+        Name         = "Bicep Templates"
         Instructions = "$bicepMissing template(s) missing. Deployment may fail."
     }
 }
@@ -270,7 +283,8 @@ foreach ($doc in $docs) {
         if ($Detailed) {
             Write-Host "  ✓ $doc" -ForegroundColor Green
         }
-    } else {
+    }
+    else {
         Write-Host "  ⚠ $doc not found" -ForegroundColor Yellow
         $docsMissing++
     }
@@ -296,11 +310,11 @@ if ($script:validationErrors.Count -gt 0) {
 # Display Errors
 if ($script:validationErrors.Count -gt 0) {
     Write-Host "`n❌ CRITICAL ERRORS (must fix before deployment):" -ForegroundColor Red
-    foreach ($error in $script:validationErrors) {
-        Write-Host "  • $($error.Name)" -ForegroundColor Red
-        Write-Host "    $($error.Instructions)" -ForegroundColor Yellow
-        if ($error.Error) {
-            Write-Host "    Error: $($error.Error)" -ForegroundColor Gray
+    foreach ($errorObject in $script:validationErrors) {
+        Write-Host "  • $($errorObject.Name)" -ForegroundColor Red
+        Write-Host "    $($errorObject.Instructions)" -ForegroundColor Yellow
+        if ($errorObject.Error) {
+            Write-Host "    Error: $($errorObject.Error)" -ForegroundColor Gray
         }
     }
 }
@@ -323,7 +337,8 @@ if ($script:validationErrors.Count -eq 0) {
     Write-Host "  .\Deploy-Complete-Modular.ps1 -SubscriptionId 'YOUR_SUB_ID' -BaseName 'azmon-demo'" -ForegroundColor Cyan
     Write-Host "`nSee README.md for detailed instructions." -ForegroundColor Gray
     exit 0
-} else {
+}
+else {
     Write-Host "  ❌ NOT READY - FIX ERRORS FIRST" -ForegroundColor Red
     Write-Host "======================================" -ForegroundColor Cyan
     exit 1
