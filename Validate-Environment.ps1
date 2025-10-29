@@ -156,6 +156,7 @@ $requiredFiles = @(
     @{ Path = "scripts\deployment\Deploy-ServiceGroupRoleAssignment.ps1"; Type = "Deployment" },
     @{ Path = "scripts\deployment\Deploy-HealthModel.ps1"; Type = "Deployment" },
     @{ Path = "scripts\deployment\Deploy-ActionGroup.ps1"; Type = "Deployment" },
+    @{ Path = "scripts\deployment\Add-ServiceGroupMembers.ps1"; Type = "Deployment" },
     @{ Path = "scripts\deployment\ConfigMap-Utilities.ps1"; Type = "Utility" },
     @{ Path = "scripts\utilities\Resource-Checks.ps1"; Type = "Utility" }
 )

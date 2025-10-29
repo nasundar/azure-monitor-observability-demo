@@ -42,16 +42,19 @@ function Invoke-ServiceGroupRoleAssignmentDeployment {
         if ($LASTEXITCODE -eq 0 -and $checkResult -and $checkResult -ne "null") {
             $uamiExists = $true
             Write-Host "User Assigned Managed Identity '$msiName' found" -ForegroundColor Green
-        } else {
+        }
+        else {
             Write-Host "User Assigned Managed Identity '$msiName' not found" -ForegroundColor Red
             $uamiExists = $false
             return $false
         }
-    } catch {
+    }
+    catch {
         Write-Host "User Assigned Managed Identity '$msiName' not found" -ForegroundColor Red
         $uamiExists = $false
         return $false
-    } finally {
+    }
+    finally {
         # Restore error handling
         $ErrorActionPreference = $previousErrorAction
     }
@@ -63,32 +66,33 @@ function Invoke-ServiceGroupRoleAssignmentDeployment {
         try {
             $existingUami = az identity show --name $msiName --resource-group $ResourceGroupName --output json | ConvertFrom-Json
             $uamiOutputs = @{
-                managedIdentityId = $existingUami.id 
+                managedIdentityId   = $existingUami.id 
                 managedIdentityName = $existingUami.name
-                clientId = $existingUami.clientId
-                principalId = $existingUami.principalId
+                clientId            = $existingUami.clientId
+                principalId         = $existingUami.principalId
             }
             Write-Host "Successfully retrieved existing User Assigned Managed Identity properties" -ForegroundColor Green
             Write-Host "   Managed Identity ID: $($uamiOutputs.managedIdentityId)" -ForegroundColor Gray
-        } catch {
+        }
+        catch {
             Write-Host "ERROR: Failed to retrieve existing User Assigned Managed Identity properties: $($_.Exception.Message)" -ForegroundColor Red
             return $false
         }
     }
     
     # Manual validation checkpoint
-    Wait-ForManualValidation "Starting Service Group Role Assignment Deployment" "About to deploy Service Group Role Assignment to the resource group."
+    Wait-ForManualValidation "Starting Service Group Role Assignment Deployment" "About to deploy Service Group Role Assignment to the service group."
     
     # Create parameters file for Role Assignment deployment
     Write-Host "`n=== Creating Service Group Role Assignment Parameters File ===" -ForegroundColor Cyan
     $parametersFile = "modules\serviceGroupRoleAssignment.parameters.json"
     
     $parametersContent = @{
-        '$schema' = 'https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#'
+        '$schema'        = 'https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#'
         'contentVersion' = '1.0.0.0'
-        'parameters' = @{
+        'parameters'     = @{
             'serviceGroupName' = @{ 'value' = $sgName }
-            'msiPrincipalId' = @{ 'value' = $uamiOutputs.principalId }
+            'msiPrincipalId'   = @{ 'value' = $uamiOutputs.principalId }
         }
     } | ConvertTo-Json -Depth 4
     
@@ -107,7 +111,8 @@ function Invoke-ServiceGroupRoleAssignmentDeployment {
     
     if ($deploymentSucceeded) {
         Write-Host "`nService Group Role Assignment deployment completed successfully!" -ForegroundColor Green
-    } else {
+    }
+    else {
         Write-Host "ERROR: Service Group Role Assignment deployment failed!" -ForegroundColor Red
     }
 }
