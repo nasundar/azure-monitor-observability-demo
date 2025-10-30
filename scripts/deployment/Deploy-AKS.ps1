@@ -1,4 +1,4 @@
-# Deploy-AKS.ps1
+﻿# Deploy-AKS.ps1
 # Simplified AKS deployment using az aks create with Azure Monitor integration
 
 # Import common functions
@@ -169,13 +169,13 @@ function Test-MonitoringConfiguration {
         if ($addonsJson -and $addonsJson -ne "null") {
             $addon = $addonsJson | ConvertFrom-Json
             if ($addon.enabled -eq $true) {
-                Write-Host "✓ Container Insights (Logs): Enabled" -ForegroundColor Green
+                Write-Host " Container Insights (Logs): Enabled" -ForegroundColor Green
                 Write-Host "  Workspace: $($addon.config.logAnalyticsWorkspaceResourceID)" -ForegroundColor Gray
             } else {
-                Write-Host "✗ Container Insights (Logs): Disabled" -ForegroundColor Red
+                Write-Host " Container Insights (Logs): Disabled" -ForegroundColor Red
             }
         } else {
-            Write-Host "✗ Container Insights (Logs): Not configured" -ForegroundColor Red
+            Write-Host " Container Insights (Logs): Not configured" -ForegroundColor Red
         }
         
         # Check Prometheus monitoring (metrics)
@@ -183,12 +183,12 @@ function Test-MonitoringConfiguration {
         if ($profileJson -and $profileJson -ne "null") {
             $metricsProfile = $profileJson | ConvertFrom-Json
             if ($metricsProfile.enabled -eq $true) {
-                Write-Host "✓ Prometheus Metrics: Enabled" -ForegroundColor Green
+                Write-Host " Prometheus Metrics: Enabled" -ForegroundColor Green
             } else {
-                Write-Host "✗ Prometheus Metrics: Disabled" -ForegroundColor Red
+                Write-Host " Prometheus Metrics: Disabled" -ForegroundColor Red
             }
         } else {
-            Write-Host "✗ Prometheus Metrics: Not configured" -ForegroundColor Red
+            Write-Host " Prometheus Metrics: Not configured" -ForegroundColor Red
         }
         
         # Check OpenTelemetry configuration
@@ -196,12 +196,12 @@ function Test-MonitoringConfiguration {
         if ($otelJson -and $otelJson -ne "null") {
             $otel = $otelJson | ConvertFrom-Json
             if ($otel.enabled -eq $true) {
-                Write-Host "✓ OpenTelemetry Application Monitoring: Enabled" -ForegroundColor Green
+                Write-Host " OpenTelemetry Application Monitoring: Enabled" -ForegroundColor Green
             } else {
-                Write-Host "✗ OpenTelemetry Application Monitoring: Disabled" -ForegroundColor Red
+                Write-Host " OpenTelemetry Application Monitoring: Disabled" -ForegroundColor Red
             }
         } else {
-            Write-Host "✗ OpenTelemetry Application Monitoring: Not configured" -ForegroundColor Red
+            Write-Host " OpenTelemetry Application Monitoring: Not configured" -ForegroundColor Red
         }
         
         # Check syslog configuration
@@ -209,12 +209,12 @@ function Test-MonitoringConfiguration {
         if ($syslogJson -and $syslogJson -ne "null") {
             $syslog = $syslogJson | ConvertFrom-Json
             if ($syslog.enabled -eq $true) {
-                Write-Host "✓ Syslog Collection: Enabled" -ForegroundColor Green
+                Write-Host " Syslog Collection: Enabled" -ForegroundColor Green
             } else {
-                Write-Host "✗ Syslog Collection: Disabled" -ForegroundColor Red
+                Write-Host " Syslog Collection: Disabled" -ForegroundColor Red
             }
         } else {
-            Write-Host "✗ Syslog Collection: Not configured" -ForegroundColor Red
+            Write-Host " Syslog Collection: Not configured" -ForegroundColor Red
         }
         
         # Check container logs configuration
@@ -222,12 +222,12 @@ function Test-MonitoringConfiguration {
         if ($containerLogsJson -and $containerLogsJson -ne "null") {
             $containerLogs = $containerLogsJson | ConvertFrom-Json
             if ($containerLogs.enabled -eq $true) {
-                Write-Host "✓ Container Logs: Enabled" -ForegroundColor Green
+                Write-Host " Container Logs: Enabled" -ForegroundColor Green
             } else {
-                Write-Host "✗ Container Logs: Disabled" -ForegroundColor Red
+                Write-Host " Container Logs: Disabled" -ForegroundColor Red
             }
         } else {
-            Write-Host "✗ Container Logs: Not configured" -ForegroundColor Red
+            Write-Host " Container Logs: Not configured" -ForegroundColor Red
         }
         
         # Check Kubernetes events configuration
@@ -235,12 +235,12 @@ function Test-MonitoringConfiguration {
         if ($kubernetesEventsJson -and $kubernetesEventsJson -ne "null") {
             $kubernetesEvents = $kubernetesEventsJson | ConvertFrom-Json
             if ($kubernetesEvents.enabled -eq $true) {
-                Write-Host "✓ Kubernetes Events: Enabled" -ForegroundColor Green
+                Write-Host " Kubernetes Events: Enabled" -ForegroundColor Green
             } else {
-                Write-Host "✗ Kubernetes Events: Disabled" -ForegroundColor Red
+                Write-Host " Kubernetes Events: Disabled" -ForegroundColor Red
             }
         } else {
-            Write-Host "✗ Kubernetes Events: Not configured" -ForegroundColor Red
+            Write-Host " Kubernetes Events: Not configured" -ForegroundColor Red
         }
         
         Write-Host "`nMonitoring verification completed!" -ForegroundColor Green

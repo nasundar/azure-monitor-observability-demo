@@ -1,4 +1,4 @@
-# Resource Existence and Validation Utilities
+﻿# Resource Existence and Validation Utilities
 # Functions to check if Azure resources exist and retrieve their properties
 
 param(
@@ -99,7 +99,7 @@ function Test-AppInsightsExists {
         
         if ($process.ExitCode -eq 0 -and $aiResult -and $aiResult.Trim() -ne "") {
             Write-Host "Debug: Method 1 succeeded, App Insights exists" -ForegroundColor Gray
-            Write-Host "✅ Application Insights '$applicationInsightsName' found in resource group '$resourceGroupName'" -ForegroundColor Green
+            Write-Host " Application Insights '$applicationInsightsName' found in resource group '$resourceGroupName'" -ForegroundColor Green
             Remove-Item -Path "$env:TEMP\ai_check_stdout.txt", "$env:TEMP\ai_check_stderr.txt" -ErrorAction SilentlyContinue
             $env:AZURE_CORE_ONLY_SHOW_ERRORS = $null
             $ErrorActionPreference = $originalErrorActionPreference
@@ -116,7 +116,7 @@ function Test-AppInsightsExists {
         
         if ($process2.ExitCode -eq 0 -and $resResult -and $resResult.Trim() -ne "") {
             Write-Host "Debug: Method 2 succeeded, App Insights exists as generic resource" -ForegroundColor Gray
-            Write-Host "✅ Application Insights '$applicationInsightsName' found in resource group '$resourceGroupName'" -ForegroundColor Green
+            Write-Host " Application Insights '$applicationInsightsName' found in resource group '$resourceGroupName'" -ForegroundColor Green
             Remove-Item -Path "$env:TEMP\ai_check_stdout.txt", "$env:TEMP\ai_check_stderr.txt", "$env:TEMP\res_check_stdout.txt", "$env:TEMP\res_check_stderr.txt" -ErrorAction SilentlyContinue
             $env:AZURE_CORE_ONLY_SHOW_ERRORS = $null
             $ErrorActionPreference = $originalErrorActionPreference
@@ -133,7 +133,7 @@ function Test-AppInsightsExists {
         
         if ($process3.ExitCode -eq 0 -and $listResult -and $listResult -contains $applicationInsightsName) {
             Write-Host "Debug: Method 3 succeeded, App Insights found in list" -ForegroundColor Gray
-            Write-Host "✅ Application Insights '$applicationInsightsName' found in resource group '$resourceGroupName'" -ForegroundColor Green
+            Write-Host " Application Insights '$applicationInsightsName' found in resource group '$resourceGroupName'" -ForegroundColor Green
             Remove-Item -Path "$env:TEMP\ai_check_stdout.txt", "$env:TEMP\ai_check_stderr.txt", "$env:TEMP\res_check_stdout.txt", "$env:TEMP\res_check_stderr.txt", "$env:TEMP\list_check_stdout.txt", "$env:TEMP\list_check_stderr.txt" -ErrorAction SilentlyContinue
             $env:AZURE_CORE_ONLY_SHOW_ERRORS = $null
             $ErrorActionPreference = $originalErrorActionPreference
@@ -141,7 +141,7 @@ function Test-AppInsightsExists {
         }
         
         Write-Host "Debug: All methods failed, App Insights does not exist" -ForegroundColor Gray
-        Write-Host "❌ Application Insights '$applicationInsightsName' not found in resource group '$resourceGroupName'" -ForegroundColor Yellow
+        Write-Host " Application Insights '$applicationInsightsName' not found in resource group '$resourceGroupName'" -ForegroundColor Yellow
         
         # Clean up temp files
         Remove-Item -Path "$env:TEMP\ai_check_stdout.txt", "$env:TEMP\ai_check_stderr.txt", "$env:TEMP\res_check_stdout.txt", "$env:TEMP\res_check_stderr.txt", "$env:TEMP\list_check_stdout.txt", "$env:TEMP\list_check_stderr.txt" -ErrorAction SilentlyContinue
@@ -150,7 +150,7 @@ function Test-AppInsightsExists {
         
     } catch {
         Write-Host "Debug: Exception occurred = $($_.Exception.Message)" -ForegroundColor Yellow
-        Write-Host "❌ Error checking Application Insights existence, assuming it doesn't exist" -ForegroundColor Yellow
+        Write-Host " Error checking Application Insights existence, assuming it doesn't exist" -ForegroundColor Yellow
         return $false
     } finally {
         # Restore original settings
@@ -230,28 +230,28 @@ function Test-AllResourcesExist {
     # Check resource group
     $rgExists = az group exists --name $resourceGroupName --output tsv
     $results.ResourceGroup = ($rgExists -eq "true")
-    Write-Host "Resource Group ($resourceGroupName): $(if ($results.ResourceGroup) { '✅ EXISTS' } else { '❌ NOT FOUND' })" -ForegroundColor $(if ($results.ResourceGroup) { 'Green' } else { 'Gray' })
+    Write-Host "Resource Group ($resourceGroupName): $(if ($results.ResourceGroup) { ' EXISTS' } else { ' NOT FOUND' })" -ForegroundColor $(if ($results.ResourceGroup) { 'Green' } else { 'Gray' })
     
     if ($results.ResourceGroup) {
         # Check Log Analytics
         $results.LogAnalytics = Test-LogAnalyticsExists -BaseName $BaseName
-        Write-Host "Log Analytics Workspace: $(if ($results.LogAnalytics) { '✅ EXISTS' } else { '❌ NOT FOUND' })" -ForegroundColor $(if ($results.LogAnalytics) { 'Green' } else { 'Gray' })
+        Write-Host "Log Analytics Workspace: $(if ($results.LogAnalytics) { ' EXISTS' } else { ' NOT FOUND' })" -ForegroundColor $(if ($results.LogAnalytics) { 'Green' } else { 'Gray' })
         
         # Check Azure Monitor Workspace
         $results.AzureMonitorWorkspace = Test-AzureMonitorWorkspaceExists -BaseName $BaseName
-        Write-Host "Azure Monitor Workspace: $(if ($results.AzureMonitorWorkspace) { '✅ EXISTS' } else { '❌ NOT FOUND' })" -ForegroundColor $(if ($results.AzureMonitorWorkspace) { 'Green' } else { 'Gray' })
+        Write-Host "Azure Monitor Workspace: $(if ($results.AzureMonitorWorkspace) { ' EXISTS' } else { ' NOT FOUND' })" -ForegroundColor $(if ($results.AzureMonitorWorkspace) { 'Green' } else { 'Gray' })
         
         # Check Application Insights
         $results.ApplicationInsights = Test-AppInsightsExists -BaseName $BaseName
-        Write-Host "Application Insights: $(if ($results.ApplicationInsights) { '✅ EXISTS' } else { '❌ NOT FOUND' })" -ForegroundColor $(if ($results.ApplicationInsights) { 'Green' } else { 'Gray' })
+        Write-Host "Application Insights: $(if ($results.ApplicationInsights) { ' EXISTS' } else { ' NOT FOUND' })" -ForegroundColor $(if ($results.ApplicationInsights) { 'Green' } else { 'Gray' })
         
         # Check AKS
         $results.AKS = Test-AksExists -BaseName $BaseName
-        Write-Host "AKS Cluster: $(if ($results.AKS) { '✅ EXISTS' } else { '❌ NOT FOUND' })" -ForegroundColor $(if ($results.AKS) { 'Green' } else { 'Gray' })
+        Write-Host "AKS Cluster: $(if ($results.AKS) { ' EXISTS' } else { ' NOT FOUND' })" -ForegroundColor $(if ($results.AKS) { 'Green' } else { 'Gray' })
         
         # Check Grafana
         $results.Grafana = Test-GrafanaExists -BaseName $BaseName
-        Write-Host "Grafana Workspace: $(if ($results.Grafana) { '✅ EXISTS' } else { '❌ NOT FOUND' })" -ForegroundColor $(if ($results.Grafana) { 'Green' } else { 'Gray' })
+        Write-Host "Grafana Workspace: $(if ($results.Grafana) { ' EXISTS' } else { ' NOT FOUND' })" -ForegroundColor $(if ($results.Grafana) { 'Green' } else { 'Gray' })
     }
     
     # Summary

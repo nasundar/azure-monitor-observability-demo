@@ -76,7 +76,7 @@ function Invoke-OTELDemoDeployment {
     Write-Host "Verifying namespace creation..." -ForegroundColor Gray
     $namespaceCheck = & kubectl get namespace otel-demo --no-headers 2>$null
     if ($namespaceCheck) {
-        Write-Host "✓ Namespace 'otel-demo' exists and is ready" -ForegroundColor Green
+        Write-Host " Namespace 'otel-demo' exists and is ready" -ForegroundColor Green
     } else {
         throw "Failed to create or verify namespace 'otel-demo'"
     }
@@ -238,8 +238,8 @@ function Invoke-OTELDemoDeployment {
                 try {
                     $instrumentationResult = & kubectl apply -f $instrumentationPath 2>&1
                     if ($LASTEXITCODE -eq 0) {
-                        Write-Host "✓ Azure Monitor auto-instrumentation applied successfully" -ForegroundColor Green
-                        Write-Host "✓ Namespace-wide auto-instrumentation enabled for otel-demo" -ForegroundColor Green
+                        Write-Host " Azure Monitor auto-instrumentation applied successfully" -ForegroundColor Green
+                        Write-Host " Namespace-wide auto-instrumentation enabled for otel-demo" -ForegroundColor Green
                     } else {
                         Write-Host "Warning: Auto-instrumentation setup had issues:" -ForegroundColor Yellow
                         $instrumentationResult | ForEach-Object { Write-Host "  $_" -ForegroundColor Yellow }
@@ -272,11 +272,11 @@ function Invoke-OTELDemoDeployment {
             $deployResult | ForEach-Object { 
                 $line = $_.ToString()
                 if ($line -match "created|configured|unchanged") {
-                    Write-Host "  ✓ $line" -ForegroundColor Green
+                    Write-Host "   $line" -ForegroundColor Green
                 } elseif ($line -match "Warning:") {
-                    Write-Host "  ⚠ $line" -ForegroundColor Yellow
+                    Write-Host "   $line" -ForegroundColor Yellow
                 } elseif ($line -match "error|Error|invalid") {
-                    Write-Host "  ✗ $line" -ForegroundColor Red
+                    Write-Host "   $line" -ForegroundColor Red
                 } else {
                     Write-Host "  $line" -ForegroundColor Gray
                 }
@@ -347,7 +347,7 @@ function Invoke-OTELDemoDeployment {
                     }
                 }
                 
-                Write-Host "✓ All deployments restarted for auto-instrumentation" -ForegroundColor Green
+                Write-Host " All deployments restarted for auto-instrumentation" -ForegroundColor Green
                 Write-Host "Azure Monitor will now automatically instrument the pods" -ForegroundColor Green
             } else {
                 Write-Host "No deployments found to restart" -ForegroundColor Yellow

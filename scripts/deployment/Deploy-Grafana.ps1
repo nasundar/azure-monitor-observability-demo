@@ -146,7 +146,7 @@ function Deploy-AzureManagedGrafana {
                         $null = & $integrationCommand[0] $integrationCommand[1..($integrationCommand.Length-1)]
                         
                         if ($LASTEXITCODE -eq 0) {
-                            Write-Host "   ✓ $workspaceName integration configured successfully" -ForegroundColor Green
+                            Write-Host "    $workspaceName integration configured successfully" -ForegroundColor Green
                         } else {
                             Write-Host "   Warning: $workspaceName integration failed, but continuing deployment" -ForegroundColor Yellow
                             Write-Host "   You can manually configure the integration later using:" -ForegroundColor Gray
@@ -280,7 +280,7 @@ function Get-ExistingGrafanaProperties {
                     }
                     
                     if ($integrationExists) {
-                        Write-Host "✓ $workspaceName integration already exists" -ForegroundColor Green
+                        Write-Host " $workspaceName integration already exists" -ForegroundColor Green
                     } else {
                         Write-Host "$workspaceName integration not found, adding it..." -ForegroundColor Yellow
                         
@@ -310,7 +310,7 @@ function Get-ExistingGrafanaProperties {
                             $null = & $integrationCommand[0] $integrationCommand[1..($integrationCommand.Length-1)]
                             
                             if ($LASTEXITCODE -eq 0) {
-                                Write-Host "   ✓ $workspaceName integration added successfully" -ForegroundColor Green
+                                Write-Host "    $workspaceName integration added successfully" -ForegroundColor Green
                             } else {
                                 Write-Host "   Warning: Failed to add $workspaceName integration" -ForegroundColor Yellow
                                 Write-Host "   You can manually add it using:" -ForegroundColor Gray
@@ -349,3 +349,5 @@ function Import-GrafanaDashboards {
     Write-Host "Skipping dashboard import - minimal dashboards not needed" -ForegroundColor Gray
     Write-Host "You can configure dashboards directly in the Grafana UI" -ForegroundColor Gray
 }
+
+
