@@ -31,3 +31,7 @@ resource healthModel 'Microsoft.CloudHealth/healthmodels@2025-05-01-preview' = {
     }
   }
 }
+
+// Outputs
+output healthModelId string = healthModel.id
+output healthModelName string = healthModel.name

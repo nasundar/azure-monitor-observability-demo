@@ -12,8 +12,7 @@ function Invoke-ServiceGroupRoleAssignmentDeployment {
     param(
         [string]$BaseName,
         [string]$ResourceGroupName,
-        [string]$Region,
-        [switch]$SkipIfExists
+        [string]$Region
     )
     
     $msiName = "$BaseName-MSI"

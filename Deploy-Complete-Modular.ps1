@@ -133,7 +133,6 @@ function Start-ModularDeployment {
             Write-Host "Setting subscription context (required for deployment)..." -ForegroundColor Cyan
             Invoke-Command-Safe "az account set --subscription $SubscriptionId" "Set subscription context" $true
         }
-
         $stepNumber++
         
         # Step 2: Resource Group
@@ -148,7 +147,6 @@ function Start-ModularDeployment {
         else {
             Write-Host "✅ Resource group '$resourceGroupName' already exists." -ForegroundColor Green
         }
-        
         $stepNumber++
 
         # Step 3: Log Analytics Workspace
@@ -161,7 +159,6 @@ function Start-ModularDeployment {
         $logAnalyticsResult = Invoke-LogAnalyticsDeployment -ResourceGroupName $resourceGroupName -Region $Region -BaseName $BaseName -SkipIfExists $SkipIfExists
         $script:logAnalyticsOutputs = ConvertTo-Hashtable $logAnalyticsResult
         Write-Host "✅ Log Analytics Workspace deployed successfully." -ForegroundColor Green
-        
         $stepNumber++
 
         # Step 4: Azure Monitor Workspace
@@ -174,7 +171,6 @@ function Start-ModularDeployment {
         $azureMonitorResult = Invoke-AzureMonitorWorkspaceDeployment -ResourceGroupName $resourceGroupName -Region $Region -BaseName $BaseName -SkipIfExists $SkipIfExists
         $script:azureMonitorWorkspaceOutputs = ConvertTo-Hashtable $azureMonitorResult
         Write-Host "✅ Azure Monitor Workspace deployed successfully." -ForegroundColor Green
-        
         $stepNumber++
 
         # Step 5: Application Insights
@@ -187,7 +183,6 @@ function Start-ModularDeployment {
         $appInsightsResult = Invoke-ApplicationInsightsDeployment -ResourceGroupName $resourceGroupName -Region $Region -BaseName $BaseName -SkipIfExists:$SkipIfExists -LogAnalyticsOutputs $script:logAnalyticsOutputs -AzureMonitorWorkspaceOutputs $script:azureMonitorWorkspaceOutputs
         $script:appInsightsOutputs = ConvertTo-Hashtable $appInsightsResult
         Write-Host "✅ Application Insights deployed successfully." -ForegroundColor Green
-        
         $stepNumber++
 
         # Step 6: Grafana
@@ -199,8 +194,7 @@ function Start-ModularDeployment {
         . "$deploymentModulesPath\Deploy-Grafana.ps1"
         $grafanaResult = Invoke-GrafanaDeployment -ResourceGroupName $resourceGroupName -Region $Region -BaseName $BaseName -SkipIfExists:$SkipIfExists -AzureMonitorWorkspaceOutputs $script:azureMonitorWorkspaceOutputs -AppInsightsOutputs $script:appInsightsOutputs
         $script:grafanaOutputs = ConvertTo-Hashtable $grafanaResult
-        Write-Host "✅ Grafana deployed successfully." -ForegroundColor Green
-        
+        Write-Host "✅ Grafana deployed successfully." -ForegroundColor Green    
         $stepNumber++
 
         # Step 7: AKS Cluster
@@ -216,8 +210,7 @@ function Start-ModularDeployment {
         
         if ($ManualValidation) {
             Wait-ForManualValidation "AKS Cluster Deployed" "Verify AKS cluster in the Azure portal. Check that the cluster is running and monitoring is enabled."
-        }
-        
+        }        
         $stepNumber++
 
         # Step 7.5: Configure AKS Permissions for Azure Monitor Integration (only for otelcollector)
@@ -237,7 +230,6 @@ function Start-ModularDeployment {
             Write-Host "AKS permissions configuration is not required for auto-configuration instrumentation mode." -ForegroundColor Yellow
             $aksPermissionsResult = @{ configurationSkipped = @{ value = $true } }
         }
-
         $stepNumber++
 
         # Step 8: Managed Identity
@@ -248,10 +240,80 @@ function Start-ModularDeployment {
         Write-Host "`n[STEP $stepNumber] MANAGED IDENTITY DEPLOYMENT" -ForegroundColor Magenta
         Write-Host "=================================" -ForegroundColor Magenta
         . "$deploymentModulesPath\Deploy-ManagedIdentity.ps1"
-        $managedIdentityResult = Invoke-ManagedIdentityDeployment -ResourceGroupName $resourceGroupName -BaseName $BaseName -SkipIfExists:$SkipIfExists
+        $managedIdentityResult = Invoke-ManagedIdentityDeployment -ResourceGroupName $resourceGroupName -BaseName $BaseName -Region $Region -SkipIfExists:$SkipIfExists
         $script:managedIdentityOutputs = ConvertTo-Hashtable $managedIdentityResult
         Write-Host "✅ Managed Identity deployed successfully." -ForegroundColor Green
-        
+        $stepNumber++
+
+        # Step 9: RBAC deployment for Managed Identity on the resource group
+        if ($ManualValidation) {
+            Wait-ForManualValidation "Starting Managed Identity RBAC Configuration" "About to configure RBAC for User Assigned Managed Identity on the resource group."
+        }
+        Write-Host "`n[STEP $stepNumber] MANAGED IDENTITY RBAC CONFIGURATION" -ForegroundColor Magenta
+        Write-Host "=====================================" -ForegroundColor Magenta
+        . "$deploymentModulesPath\Deploy-RoleAssignment.ps1"
+        Invoke-RoleAssignmentDeployment -ResourceGroupName $resourceGroupName -BaseName $BaseName -SkipIfExists:$SkipIfExists
+        Write-Host "✅ Managed Identity RBAC configured successfully." -ForegroundColor Green
+        $stepNumber++
+
+        # Step 10: Action Group deployment
+        if ($ManualValidation) {
+            Wait-ForManualValidation "Starting Action Group Deployment" "About to deploy Action Group for alerting."
+        }
+        Write-Host "`n[STEP $stepNumber] ACTION GROUP DEPLOYMENT" -ForegroundColor Magenta
+        Write-Host "==============================" -ForegroundColor Magenta
+        . "$deploymentModulesPath\Deploy-ActionGroup.ps1"
+        $actionGroupResult = Invoke-ActionGroupDeployment -BaseName $BaseName -ResourceGroupName $resourceGroupName -Region $Region -SkipIfExists:$SkipIfExists
+        $script:actionGroupOutputs = ConvertTo-Hashtable $actionGroupResult
+        Write-Host "✅ Action Group deployed successfully." -ForegroundColor Green
+        $stepNumber++
+
+        # Step 11: Service Group deployment
+        if ($ManualValidation) {
+            Wait-ForManualValidation "Starting Service Group Deployment" "About to deploy Service Group for the created resources."
+        }
+        Write-Host "`n[STEP $stepNumber] SERVICE GROUP DEPLOYMENT" -ForegroundColor Magenta
+        Write-Host "==============================" -ForegroundColor Magenta
+        . "$deploymentModulesPath\Deploy-ServiceGroup.ps1"
+        $serviceGroupResult = Invoke-ServiceGroupDeployment -BaseName $BaseName -Region $Region
+        $script:serviceGroupOutputs = ConvertTo-Hashtable $serviceGroupResult
+        Write-Host "✅ Service Group deployed successfully." -ForegroundColor Green
+        $stepNumber++
+
+        # Step 12: Service Group RBAC
+        if ($ManualValidation) {
+            Wait-ForManualValidation "Starting Service Group RBAC Configuration" "About to configure RBAC for managed identity on the Service Group."
+        }
+        Write-Host "`n[STEP $stepNumber] SERVICE GROUP RBAC CONFIGURATION" -ForegroundColor Magenta
+        Write-Host "=================================" -ForegroundColor Magenta
+        . "$deploymentModulesPath\Deploy-ServiceGroupRoleAssignment.ps1"
+        Invoke-ServiceGroupRoleAssignmentDeployment -BaseName $BaseName -ResourceGroupName $resourceGroupName -Region $Region
+        Write-Host "✅ Service Group RBAC configured successfully." -ForegroundColor Green
+        $stepNumber++
+
+        # Step 13: Add resources to Service Group
+        if ($ManualValidation) {
+            Wait-ForManualValidation "Starting Adding Resources to Service Group" "About to add deployed resources to the Service Group."
+        }
+        Write-Host "`n[STEP $stepNumber] ADDING RESOURCES TO SERVICE GROUP" -ForegroundColor Magenta
+        Write-Host "===================================" -ForegroundColor Magenta
+        . "$deploymentModulesPath\Add-ServiceGroupMembers.ps1"
+        Invoke-AddServiceGroupMembersDeployment -BaseName $BaseName -ResourceGroupName $resourceGroupName
+        Write-Host "✅ Resources added to Service Group successfully." -ForegroundColor Green
+        $stepNumber++
+
+        # Step 14: Health Model deployment
+        if ($ManualValidation) {
+            Wait-ForManualValidation "Starting Health Model Deployment" "About to deploy Health Model for the Service Group."
+        }
+        Write-Host "`n[STEP $stepNumber] HEALTH MODEL DEPLOYMENT" -ForegroundColor Magenta
+        Write-Host "==============================" -ForegroundColor Magenta
+        . "$deploymentModulesPath\Deploy-HealthModel.ps1"
+        $healthModelResult = Invoke-HealthModelDeployment -BaseName $BaseName -ResourceGroupName $resourceGroupName
+        $script:healthModelOutputs = ConvertTo-Hashtable $healthModelResult
+        Write-Host "✅ Health Model deployed successfully." -ForegroundColor Green
+        $stepNumber++
+
         # Combine all outputs for backward compatibility
         $script:deploymentOutputs = @{
             resourceGroupName            = @{ value = $resourceGroupName }
@@ -266,6 +328,9 @@ function Start-ModularDeployment {
             grafanaName                  = if ($script:grafanaOutputs.grafanaName) { $script:grafanaOutputs.grafanaName } else { @{ value = "" } }
             grafanaEndpoint              = if ($script:grafanaOutputs.grafanaEndpoint) { $script:grafanaOutputs.grafanaEndpoint } else { @{ value = "" } }
             managedIdentityName          = if ($script:managedIdentityOutputs.managedIdentityName) { $script:managedIdentityOutputs.managedIdentityName } else { @{ value = "" } }
+            actionGroupName              = if ($script:actionGroupOutputs.actionGroupName) { $script:actionGroupOutputs.actionGroupName } else { @{ value = "" } }
+            serviceGroupName             = if ($script:serviceGroupOutputs.serviceGroupName) { $script:serviceGroupOutputs.serviceGroupName } else { @{ value = "" } }
+            healthModelName              = if ($script:healthModelOutputs.healthModelName) { $script:healthModelOutputs.healthModelName } else { @{ value = "" } }
         }
         
         # Step 8: OTEL Demo

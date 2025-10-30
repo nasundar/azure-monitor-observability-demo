@@ -11,7 +11,7 @@
 function Invoke-ServiceGroupDeployment {
     param(
         [string]$BaseName,
-        [string]$Region,
+        [string]$Region
     )
     
     $sgName = "$BaseName-SG"
@@ -26,9 +26,9 @@ function Invoke-ServiceGroupDeployment {
     $parametersFile = "modules\serviceGroup.parameters.json"
     
     $parametersContent = @{
-        '$schema' = 'https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#'
+        '$schema'        = 'https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#'
         'contentVersion' = '1.0.0.0'
-        'parameters' = @{
+        'parameters'     = @{
             'name' = @{ 'value' = $sgName }
         }
     } | ConvertTo-Json -Depth 4
@@ -47,7 +47,8 @@ function Invoke-ServiceGroupDeployment {
     
     if ($deploymentSucceeded) {
         Write-Host "`nService Group deployment completed successfully!" -ForegroundColor Green
-    } else {
+    }
+    else {
         Write-Host "ERROR: Service Group deployment failed!" -ForegroundColor Red
     }
 }

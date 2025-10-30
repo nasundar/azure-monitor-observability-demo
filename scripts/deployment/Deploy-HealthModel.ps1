@@ -12,11 +12,10 @@ function Invoke-HealthModelDeployment {
     param(
         [string]$BaseName,
         [string]$ResourceGroupName,
-        [string]$ServiceGroupName,
-        [switch]$SkipIfExists
     )
     
     $msiName = "$BaseName-MSI"
+    $serviceGroupName = "$BaseName-SG"
     
     # Ensure resource group exists
     $rgExists = az group exists --name $ResourceGroupName --output tsv
@@ -42,16 +41,19 @@ function Invoke-HealthModelDeployment {
         if ($LASTEXITCODE -eq 0 -and $checkResult -and $checkResult -ne "null") {
             $uamiExists = $true
             Write-Host "User Assigned Managed Identity '$msiName' found" -ForegroundColor Green
-        } else {
+        }
+        else {
             Write-Host "User Assigned Managed Identity '$msiName' not found" -ForegroundColor Red
             $uamiExists = $false
             return $false
         }
-    } catch {
+    }
+    catch {
         Write-Host "User Assigned Managed Identity '$msiName' not found" -ForegroundColor Red
         $uamiExists = $false
         return $false
-    } finally {
+    }
+    finally {
         # Restore error handling
         $ErrorActionPreference = $previousErrorAction
     }
@@ -63,14 +65,15 @@ function Invoke-HealthModelDeployment {
         try {
             $existingUami = az identity show --name $msiName --resource-group $ResourceGroupName --output json | ConvertFrom-Json
             $uamiOutputs = @{
-                managedIdentityId = $existingUami.id 
+                managedIdentityId   = $existingUami.id 
                 managedIdentityName = $existingUami.name
-                clientId = $existingUami.clientId
-                principalId = $existingUami.principalId
+                clientId            = $existingUami.clientId
+                principalId         = $existingUami.principalId
             }
             Write-Host "Successfully retrieved existing User Assigned Managed Identity properties" -ForegroundColor Green
             Write-Host "   Managed Identity ID: $($uamiOutputs.managedIdentityId)" -ForegroundColor Gray
-        } catch {
+        }
+        catch {
             Write-Host "ERROR: Failed to retrieve existing User Assigned Managed Identity properties: $($_.Exception.Message)" -ForegroundColor Red
             return $false
         }
@@ -84,16 +87,16 @@ function Invoke-HealthModelDeployment {
     $parametersFile = "modules\healthModel.parameters.json"
     
     $parametersContent = @{
-        '$schema' = 'https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#'
+        '$schema'        = 'https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#'
         'contentVersion' = '1.0.0.0'
-        'parameters' = @{
-            'baseName' = @{ 'value' = $BaseName }
+        'parameters'     = @{
+            'baseName'                  = @{ 'value' = $BaseName }
             'managedIdentityResourceId' = @{ 'value' = $uamiOutputs.managedIdentityId }
-            'serviceGroupName' = @{ 'value' = $ServiceGroupName }
-            'tags' = @{ 
+            'serviceGroupName'          = @{ 'value' = $serviceGroupName }
+            'tags'                      = @{ 
                 'value' = @{
                     'environment' = 'demo'
-                    'project' = 'azmon-ignite'
+                    'project'     = 'azmon-ignite'
                 }
             }
         }
@@ -114,7 +117,8 @@ function Invoke-HealthModelDeployment {
     
     if ($deploymentSucceeded) {
         Write-Host "`nHealth Model deployment completed successfully!" -ForegroundColor Green
-    } else {
+    }
+    else {
         Write-Host "ERROR: Health Model deployment failed!" -ForegroundColor Red
     }
 }

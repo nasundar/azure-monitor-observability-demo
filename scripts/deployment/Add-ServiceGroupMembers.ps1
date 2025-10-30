@@ -1,13 +1,13 @@
 # Add service group members deployment script
 
 # Note: This script is designed to be dot-sourced by the orchestrator
-# Parameters are passed to the Invoke-ServiceGroupMembersDeployment function
+# Parameters are passed to the Invoke-AddServiceGroupMembersDeployment function
 
 # Import common functions
 . "$PSScriptRoot\..\core\Common-Functions.ps1"
 
 # Function to deploy Service Group Role Assignment
-function Invoke-ServiceGroupMembersDeployment {
+function Invoke-AddServiceGroupMembersDeployment {
     param(
         [string]$BaseName,
         [string]$ResourceGroupName
