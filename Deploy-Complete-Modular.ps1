@@ -333,7 +333,7 @@ function Start-ModularDeployment {
             healthModelName              = if ($script:healthModelOutputs.healthModelName) { $script:healthModelOutputs.healthModelName } else { @{ value = "" } }
         }
         
-        # Step 8: OTEL Demo
+        # Step 15: OTEL Demo
         if ($ManualValidation) {
             $instrumentationDescription = if ($InstrumentationType -eq "otelcollector") {
                 "About to deploy OpenTelemetry demo with OpenTelemetry Collector to AKS cluster. Verify that kubectl/helm are installed and AKS is accessible."
@@ -343,7 +343,7 @@ function Start-ModularDeployment {
             }
             Wait-ForManualValidation "Starting OTEL Demo Deployment" $instrumentationDescription
         }
-        Write-Host "`n[STEP 3] OPENTELEMETRY DEMO ($InstrumentationType)" -ForegroundColor Magenta
+        Write-Host "`n[STEP $stepName] OPENTELEMETRY DEMO ($InstrumentationType)" -ForegroundColor Magenta
         Write-Host "======================================" -ForegroundColor Magenta
         . "$deploymentModulesPath\Deploy-OTELDemo.ps1"
         $otelResult = Invoke-OTELDemoDeployment -ResourceGroupName $resourceGroupName -BaseName $BaseName -SkipOtelDemo:$SkipOtelDemo -DeploymentOutputs $script:deploymentOutputs -AppInsightsOutputs $script:appInsightsOutputs -AksOutputs $script:aksOutputs -MetricsTemporalityPreference $MetricsTemporalityPreference -MetricsDefaultHistogramAggregation $MetricsDefaultHistogramAggregation -InstrumentationType $InstrumentationType
