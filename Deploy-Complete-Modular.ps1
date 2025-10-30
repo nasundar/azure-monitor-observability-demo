@@ -439,7 +439,7 @@ function Show-PartialDeploymentStatus {
     
     # Check which components were successfully deployed
     . "$utilitiesModulesPath\Resource-Checks.ps1"
-    $resourceStatus = Test-AllResourcesExist -BaseName $BaseName
+    Test-AllResourcesExist -BaseName $BaseName
     
     Write-Host "`nTo continue or retry deployment:" -ForegroundColor Cyan
     Write-Host "1. Fix any issues mentioned in the error above" -ForegroundColor White

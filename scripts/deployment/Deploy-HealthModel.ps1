@@ -11,7 +11,7 @@
 function Invoke-HealthModelDeployment {
     param(
         [string]$BaseName,
-        [string]$ResourceGroupName,
+        [string]$ResourceGroupName
     )
     
     $msiName = "$BaseName-MSI"

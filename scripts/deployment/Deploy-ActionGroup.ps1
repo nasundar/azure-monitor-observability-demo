@@ -37,18 +37,21 @@ function Invoke-ActionGroupDeployment {
     $ErrorActionPreference = "SilentlyContinue"
     
     try {
-        $checkResult = az monitor action-group show --name $resourceName --resource-group $ResourceGroupName --output json 2>$null
-        if ($LASTEXITCODE -eq 0 -and $checkResult -and $checkResult -ne "null") {
+        $checkResult = az monitor action-group show --name $resourceName --resource-group $ResourceGroupName --query "name" --output tsv 2>$null
+        if ($LASTEXITCODE -eq 0 -and $checkResult -and $checkResult.Trim() -ne "") {
             $actionGroupExists = $true
             Write-Host "Action Group '$resourceName' found" -ForegroundColor Green
-        } else {
+        }
+        else {
             Write-Host "Action Group '$resourceName' not found (will create)" -ForegroundColor Gray
             $actionGroupExists = $false
         }
-    } catch {
+    }
+    catch {
         Write-Host "Action Group '$resourceName' not found (will create)" -ForegroundColor Gray
         $actionGroupExists = $false
-    } finally {
+    }
+    finally {
         # Restore error handling
         $ErrorActionPreference = $previousErrorAction
     }
@@ -60,13 +63,14 @@ function Invoke-ActionGroupDeployment {
         try {
             $existingActionGroup = az monitor action-group show --name $resourceName --resource-group $ResourceGroupName --output json | ConvertFrom-Json
             $actionGroupOutputs = @{
-                actionGroupId = $existingActionGroup.id 
+                actionGroupId   = $existingActionGroup.id 
                 actionGroupName = $existingActionGroup.name
             }
             Write-Host "Successfully retrieved existing Action Group properties" -ForegroundColor Green
             Write-Host "   Action Group ID: $($actionGroupOutputs.actionGroupId)" -ForegroundColor Gray
             return $actionGroupOutputs
-        } catch {
+        }
+        catch {
             Write-Host "ERROR: Failed to retrieve existing Action Group properties: $($_.Exception.Message)" -ForegroundColor Red
             return $false
         }
@@ -80,15 +84,15 @@ function Invoke-ActionGroupDeployment {
     $parametersFile = "modules\actionGroup.parameters.json"
     
     $parametersContent = @{
-        '$schema' = 'https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#'
+        '$schema'        = 'https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#'
         'contentVersion' = '1.0.0.0'
-        'parameters' = @{
+        'parameters'     = @{
             'basename' = @{ 'value' = $BaseName }
-            'region' = @{ 'value' = $Region }
-            'tags' = @{ 
+            'region'   = @{ 'value' = $Region }
+            'tags'     = @{ 
                 'value' = @{
                     'environment' = 'demo'
-                    'project' = 'azmon-ignite'
+                    'project'     = 'azmon-ignite'
                 }
             }
         }
@@ -113,7 +117,7 @@ function Invoke-ActionGroupDeployment {
         try {
             $existingActionGroup = az monitor action-group show --name $resourceName --resource-group $ResourceGroupName --output json | ConvertFrom-Json
             $actionGroupOutputs = @{
-                actionGroupId = $existingActionGroup.id 
+                actionGroupId   = $existingActionGroup.id 
                 actionGroupName = $existingActionGroup.name
             }
             Write-Host "Action Group retrieved successfully" -ForegroundColor Green
@@ -121,11 +125,13 @@ function Invoke-ActionGroupDeployment {
             
             Wait-ForManualValidation "Action Group Deployed" "Verify Action Group in the portal."
             return $actionGroupOutputs
-        } catch {
+        }
+        catch {
             Write-Host "ERROR: Failed to retrieve Action Group: $($_.Exception.Message)" -ForegroundColor Red
             return $false
         }
-    } else {
+    }
+    else {
         Write-Host "ERROR: Action Group deployment failed!" -ForegroundColor Red
         return $false
     }

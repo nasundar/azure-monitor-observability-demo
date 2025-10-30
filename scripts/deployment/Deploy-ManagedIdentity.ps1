@@ -38,18 +38,21 @@ function Invoke-UserAssignedManagedIdentityDeployment {
     $ErrorActionPreference = "SilentlyContinue"
     
     try {
-        $checkResult = az identity show --name $msiName --resource-group $ResourceGroupName --output json 2>$null
-        if ($LASTEXITCODE -eq 0 -and $checkResult -and $checkResult -ne "null") {
+        $checkResult = az identity show --name $msiName --resource-group $ResourceGroupName --query "name" --output tsv 2>$null
+        if ($LASTEXITCODE -eq 0 -and $checkResult -and $checkResult.Trim() -ne "") {
             $uamiExists = $true
             Write-Host "User Assigned Managed Identity '$msiName' found" -ForegroundColor Green
-        } else {
+        }
+        else {
             Write-Host "User Assigned Managed Identity '$msiName' not found (will create)" -ForegroundColor Gray
             $uamiExists = $false
         }
-    } catch {
+    }
+    catch {
         Write-Host "User Assigned Managed Identity '$msiName' not found (will create)" -ForegroundColor Gray
         $uamiExists = $false
-    } finally {
+    }
+    finally {
         # Restore error handling
         $ErrorActionPreference = $previousErrorAction
     }
@@ -61,15 +64,16 @@ function Invoke-UserAssignedManagedIdentityDeployment {
         try {
             $existingUami = az identity show --name $msiName --resource-group $ResourceGroupName --output json | ConvertFrom-Json
             $uamiOutputs = @{
-                managedIdentityId = $existingUami.id 
+                managedIdentityId   = $existingUami.id 
                 managedIdentityName = $existingUami.name
-                clientId = $existingUami.clientId
-                principalId = $existingUami.principalId
+                clientId            = $existingUami.clientId
+                principalId         = $existingUami.principalId
             }
             Write-Host "Successfully retrieved existing User Assigned Managed Identity properties" -ForegroundColor Green
             Write-Host "   Managed Identity ID: $($uamiOutputs.managedIdentityId)" -ForegroundColor Gray
             return $uamiOutputs
-        } catch {
+        }
+        catch {
             Write-Host "ERROR: Failed to retrieve existing User Assigned Managed Identity properties: $($_.Exception.Message)" -ForegroundColor Red
             return $false
         }
@@ -83,15 +87,15 @@ function Invoke-UserAssignedManagedIdentityDeployment {
     $uamiParametersFile = "modules\userAssignedManagedIdentity.parameters.json"
     
     $uamiParametersContent = @{
-        '$schema' = 'https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#'
+        '$schema'        = 'https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#'
         'contentVersion' = '1.0.0.0'
-        'parameters' = @{
+        'parameters'     = @{
             'basename' = @{ 'value' = $BaseName }
-            'region' = @{ 'value' = $Region }
-            'tags' = @{ 
+            'region'   = @{ 'value' = $Region }
+            'tags'     = @{ 
                 'value' = @{
                     'environment' = 'demo'
-                    'project' = 'azmon-ignite'
+                    'project'     = 'azmon-ignite'
                 }
             }
         }
@@ -116,21 +120,23 @@ function Invoke-UserAssignedManagedIdentityDeployment {
         try {
             $existingUami = az identity show --name $msiName --resource-group $ResourceGroupName --output json | ConvertFrom-Json
             $uamiOutputs = @{
-                managedIdentityId = $existingUami.id 
+                managedIdentityId   = $existingUami.id 
                 managedIdentityName = $existingUami.name
-                clientId = $existingUami.clientId
-                principalId = $existingUami.principalId
+                clientId            = $existingUami.clientId
+                principalId         = $existingUami.principalId
             }
             Write-Host "User Assigned Managed Identity retrieved successfully" -ForegroundColor Green
             Write-Host "   Managed Identity ID: $($uamiOutputs.managedIdentityId)" -ForegroundColor Gray
             
             Wait-ForManualValidation "User Assigned Managed Identity Deployed" "Verify User Assigned Managed Identity in the portal."
             return $uamiOutputs
-        } catch {
+        }
+        catch {
             Write-Host "ERROR: Failed to retrieve User Assigned Managed Identity: $($_.Exception.Message)" -ForegroundColor Red
             return $false
         }
-    } else {
+    }
+    else {
         Write-Host "ERROR: User Assigned Managed Identity deployment failed!" -ForegroundColor Red
         return $false
     }
