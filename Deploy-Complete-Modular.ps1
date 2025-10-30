@@ -236,7 +236,7 @@ function Start-ModularDeployment {
         Write-Host "`n[STEP $stepNumber] MANAGED IDENTITY DEPLOYMENT" -ForegroundColor Magenta
         Write-Host "=================================" -ForegroundColor Magenta
         . "$deploymentModulesPath\Deploy-ManagedIdentity.ps1"
-        $managedIdentityResult = Invoke-ManagedIdentityDeployment -ResourceGroupName $resourceGroupName -BaseName $BaseName -Region $Region -SkipIfExists:$SkipIfExists
+        $managedIdentityResult = Invoke-UserAssignedManagedIdentityDeployment -ResourceGroupName $resourceGroupName -BaseName $BaseName -Region $Region -SkipIfExists:$SkipIfExists
         $script:managedIdentityOutputs = ConvertTo-Hashtable $managedIdentityResult
         Write-Host "Managed Identity deployed successfully." -ForegroundColor Green
         $stepNumber++

@@ -109,8 +109,7 @@ function Invoke-HealthModelDeployment {
     Write-Host "`n=== Deploying Health Model ===" -ForegroundColor Cyan
     $deploymentName = "$BaseName-healthmodel-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
     
-    # $deployCommand = "az deployment group create --resource-group '$ResourceGroupName' --name '$deploymentName' --template-file 'modules\healthModel.bicep' --parameters '$parametersFile' --output table"
-    $deployCommand = "New-AzResourceGroupDeployment -ResourceGroupName 'DemoApp-rg' -Name '$deploymentName' -TemplateFile 'modules\healthModel.bicep' -TemplateParameterFile '$parametersFile'"
+    $deployCommand = "New-AzResourceGroupDeployment -ResourceGroupName $ResourceGroupName -Name $deploymentName -TemplateFile 'modules\healthModel.bicep' -TemplateParameterFile '$parametersFile'"
     Write-Host "Command: $deployCommand" -ForegroundColor Gray
     
     $deploymentSucceeded = Invoke-ResilientDeployment $deployCommand $deploymentName "Health Model" "resourcegroup" $ResourceGroupName

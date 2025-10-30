@@ -18,7 +18,6 @@ function Invoke-AddServiceGroupMembersDeployment {
     $memberResourcesData = @(
         @{Suffix = '-AG'; ResourceType = 'microsoft.insights/actionGroups' }
         @{Suffix = '-MSI'; ResourceType = 'Microsoft.ManagedIdentity/userAssignedIdentities' }
-        @{Suffix = '-HM'; ResourceType = 'Microsoft.CloudHealth/healthmodels' }
     )
 
     $requestPayload = "{ 'properties': { 'targetId': 'providers/microsoft.management/servicegroups/$sgName' } }"
