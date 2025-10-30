@@ -22,6 +22,7 @@ resource applicationInsights 'Microsoft.Insights/components@2025-01-23-preview' 
     ApplicationId: applicationInsightsName
     Application_Type: applicationType
     Flow_Type: 'Redfield'
+    AzureMonitorWorkspaceIngestionMode: 'Enabled'
     Request_Source: requestSource
     WorkspaceResourceId: null
     AzureMonitorWorkspaceResourceId: null

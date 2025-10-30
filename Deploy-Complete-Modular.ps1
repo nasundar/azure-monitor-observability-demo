@@ -1,4 +1,4 @@
-# Deploy-Complete-Modular.ps1
+﻿# Deploy-Complete-Modular.ps1
 # Modern modular orchestrator for Azure Monitor + AKS + OpenTelemetry demo deployment
 # Uses separated modules for maintainability and better error handling
 
@@ -125,7 +125,7 @@ function Start-ModularDeployment {
             Write-Host "`n[STEP 1] PREREQUISITES SETUP" -ForegroundColor Magenta
             Write-Host "==============================" -ForegroundColor Magenta
             . "$coreModulesPath\Prerequisites.ps1" -SubscriptionId $SubscriptionId -WaitForFeatures $WaitForFeatures
-            Write-Host "✅ Prerequisites completed successfully." -ForegroundColor Green
+            Write-Host " Prerequisites completed successfully." -ForegroundColor Green
         } else {
             Write-Host "`n>> Skipping prerequisites setup as requested." -ForegroundColor Yellow
             Write-Host "Setting subscription context (required for deployment)..." -ForegroundColor Cyan
@@ -139,9 +139,9 @@ function Start-ModularDeployment {
         if ($rgExists -eq "false") {
             Write-Host "Creating resource group: $resourceGroupName" -ForegroundColor Yellow
             az group create --name $resourceGroupName --location $Region --output table
-            Write-Host "✅ Resource group created successfully." -ForegroundColor Green
+            Write-Host " Resource group created successfully." -ForegroundColor Green
         } else {
-            Write-Host "✅ Resource group '$resourceGroupName' already exists." -ForegroundColor Green
+            Write-Host " Resource group '$resourceGroupName' already exists." -ForegroundColor Green
         }
         
         # Step 3: Log Analytics Workspace
@@ -153,7 +153,7 @@ function Start-ModularDeployment {
         . "$deploymentModulesPath\Deploy-LogAnalytics.ps1"
         $logAnalyticsResult = Invoke-LogAnalyticsDeployment -ResourceGroupName $resourceGroupName -Region $Region -BaseName $BaseName -SkipIfExists $SkipIfExists
         $script:logAnalyticsOutputs = ConvertTo-Hashtable $logAnalyticsResult
-        Write-Host "✅ Log Analytics Workspace deployed successfully." -ForegroundColor Green
+        Write-Host " Log Analytics Workspace deployed successfully." -ForegroundColor Green
         
         # Step 4: Azure Monitor Workspace
         if ($ManualValidation) {
@@ -164,7 +164,7 @@ function Start-ModularDeployment {
         . "$deploymentModulesPath\Deploy-AzureMonitorWorkspace.ps1"
         $azureMonitorResult = Invoke-AzureMonitorWorkspaceDeployment -ResourceGroupName $resourceGroupName -Region $Region -BaseName $BaseName -SkipIfExists $SkipIfExists
         $script:azureMonitorWorkspaceOutputs = ConvertTo-Hashtable $azureMonitorResult
-        Write-Host "✅ Azure Monitor Workspace deployed successfully." -ForegroundColor Green
+        Write-Host " Azure Monitor Workspace deployed successfully." -ForegroundColor Green
         
         # Step 5: Application Insights
         if ($ManualValidation) {
@@ -175,7 +175,7 @@ function Start-ModularDeployment {
         . "$deploymentModulesPath\Deploy-ApplicationInsights.ps1"
         $appInsightsResult = Invoke-ApplicationInsightsDeployment -ResourceGroupName $resourceGroupName -Region $Region -BaseName $BaseName -SkipIfExists:$SkipIfExists -LogAnalyticsOutputs $script:logAnalyticsOutputs -AzureMonitorWorkspaceOutputs $script:azureMonitorWorkspaceOutputs
         $script:appInsightsOutputs = ConvertTo-Hashtable $appInsightsResult
-        Write-Host "✅ Application Insights deployed successfully." -ForegroundColor Green
+        Write-Host " Application Insights deployed successfully." -ForegroundColor Green
         
         # Step 6: Grafana
         if ($ManualValidation) {
@@ -186,7 +186,7 @@ function Start-ModularDeployment {
         . "$deploymentModulesPath\Deploy-Grafana.ps1"
         $grafanaResult = Invoke-GrafanaDeployment -ResourceGroupName $resourceGroupName -Region $Region -BaseName $BaseName -SkipIfExists:$SkipIfExists -AzureMonitorWorkspaceOutputs $script:azureMonitorWorkspaceOutputs -AppInsightsOutputs $script:appInsightsOutputs
         $script:grafanaOutputs = ConvertTo-Hashtable $grafanaResult
-        Write-Host "✅ Grafana deployed successfully." -ForegroundColor Green
+        Write-Host " Grafana deployed successfully." -ForegroundColor Green
         
         # Step 7: AKS Cluster
         if ($ManualValidation) {
@@ -197,7 +197,7 @@ function Start-ModularDeployment {
         . "$deploymentModulesPath\Deploy-AKS.ps1"
         $aksResult = Invoke-AKSDeployment -ResourceGroupName $resourceGroupName -Region $Region -BaseName $BaseName -SkipIfExists:$SkipIfExists -LogAnalyticsOutputs $script:logAnalyticsOutputs -AzureMonitorWorkspaceOutputs $script:azureMonitorWorkspaceOutputs -AppInsightsOutputs $script:appInsightsOutputs
         $script:aksOutputs = ConvertTo-Hashtable $aksResult
-        Write-Host "✅ AKS cluster deployed successfully." -ForegroundColor Green
+        Write-Host " AKS cluster deployed successfully." -ForegroundColor Green
         
         if ($ManualValidation) {
             Wait-ForManualValidation "AKS Cluster Deployed" "Verify AKS cluster in the Azure portal. Check that the cluster is running and monitoring is enabled."
@@ -212,7 +212,7 @@ function Start-ModularDeployment {
             Write-Host "=========================================" -ForegroundColor Magenta
             . "$deploymentModulesPath\Configure-AKSPermissions.ps1"
             $aksPermissionsResult = Invoke-AKSPermissionsConfiguration -BaseName $BaseName -ResourceGroupName $resourceGroupName -AksOutputs $script:aksOutputs -AppInsightsOutputs $script:appInsightsOutputs
-            Write-Host "✅ AKS permissions configured successfully." -ForegroundColor Green
+            Write-Host " AKS permissions configured successfully." -ForegroundColor Green
         } else {
             Write-Host "`n[STEP 2G] SKIPPING AKS PERMISSIONS CONFIGURATION" -ForegroundColor Yellow
             Write-Host "=============================================" -ForegroundColor Yellow
@@ -249,7 +249,7 @@ function Start-ModularDeployment {
         . "$deploymentModulesPath\Deploy-OTELDemo.ps1"
         $otelResult = Invoke-OTELDemoDeployment -ResourceGroupName $resourceGroupName -BaseName $BaseName -SkipOtelDemo:$SkipOtelDemo -DeploymentOutputs $script:deploymentOutputs -AppInsightsOutputs $script:appInsightsOutputs -AksOutputs $script:aksOutputs -MetricsTemporalityPreference $MetricsTemporalityPreference -MetricsDefaultHistogramAggregation $MetricsDefaultHistogramAggregation -InstrumentationType $InstrumentationType
         $script:otelOutputs = ConvertTo-Hashtable $otelResult
-        Write-Host "✅ OpenTelemetry demo deployed successfully." -ForegroundColor Green
+        Write-Host " OpenTelemetry demo deployed successfully." -ForegroundColor Green
         
         if ($ManualValidation) {
             Wait-ForManualValidation "OTEL Demo Deployed" "Verify that OTEL demo pods are running. Check with 'kubectl get pods -n otel-demo' and 'kubectl get services -n otel-demo'."
@@ -311,13 +311,13 @@ function Show-FinalSummary {
     }
     
     Write-Host "`nMonitoring Integration:" -ForegroundColor Cyan
-    Write-Host "✅ AKS Azure Monitor add-on automatically collects telemetry" -ForegroundColor White
-    Write-Host "✅ View data in Azure Portal > Application Insights" -ForegroundColor White
-    Write-Host "✅ The OTEL demo generates traces, metrics, and logs automatically" -ForegroundColor White
+    Write-Host " AKS Azure Monitor add-on automatically collects telemetry" -ForegroundColor White
+    Write-Host " View data in Azure Portal > Application Insights" -ForegroundColor White
+    Write-Host " The OTEL demo generates traces, metrics, and logs automatically" -ForegroundColor White
     if ($InstrumentationType -eq "otelcollector") {
-        Write-Host "✅ OpenTelemetry Collector deployed for advanced telemetry processing" -ForegroundColor White
+        Write-Host " OpenTelemetry Collector deployed for advanced telemetry processing" -ForegroundColor White
     } else {
-        Write-Host "✅ Auto-configuration instrumentation enabled for simplified setup" -ForegroundColor White
+        Write-Host " Auto-configuration instrumentation enabled for simplified setup" -ForegroundColor White
     }
     
     Write-Host "`nUseful Commands:" -ForegroundColor Cyan

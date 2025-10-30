@@ -1,4 +1,4 @@
-# Pre-Deployment Validation Script
+﻿# Pre-Deployment Validation Script
 # Validates environment and project files before deployment
 
 param(
@@ -30,18 +30,18 @@ function Test-Requirement {
     try {
         $result = & $Test
         if ($result) {
-            Write-Host " ✓ PASS" -ForegroundColor Green
+            Write-Host "  PASS" -ForegroundColor Green
             $script:validationPassed += $Name
             return $true
         } else {
             if ($Critical) {
-                Write-Host " ✗ FAIL" -ForegroundColor Red
+                Write-Host "  FAIL" -ForegroundColor Red
                 $script:validationErrors += @{
                     Name = $Name
                     Instructions = $InstallInstructions
                 }
             } else {
-                Write-Host " ⚠ WARNING" -ForegroundColor Yellow
+                Write-Host "  WARNING" -ForegroundColor Yellow
                 $script:validationWarnings += @{
                     Name = $Name
                     Instructions = $InstallInstructions
@@ -52,14 +52,14 @@ function Test-Requirement {
     }
     catch {
         if ($Critical) {
-            Write-Host " ✗ FAIL (Exception)" -ForegroundColor Red
+            Write-Host "  FAIL (Exception)" -ForegroundColor Red
             $script:validationErrors += @{
                 Name = $Name
                 Instructions = $InstallInstructions
                 Error = $_.Exception.Message
             }
         } else {
-            Write-Host " ⚠ WARNING" -ForegroundColor Yellow
+            Write-Host "  WARNING" -ForegroundColor Yellow
             $script:validationWarnings += @{
                 Name = $Name
                 Instructions = $InstallInstructions
@@ -122,9 +122,9 @@ if (-not $SkipAzureLogin) {
     
     if ($script:validationPassed -contains "Azure CLI login") {
         $account = az account show 2>$null | ConvertFrom-Json
-        Write-Host "  → Logged in as: $($account.user.name)" -ForegroundColor Gray
-        Write-Host "  → Subscription: $($account.name)" -ForegroundColor Gray
-        Write-Host "  → Tenant: $($account.tenantId)" -ForegroundColor Gray
+        Write-Host "   Logged in as: $($account.user.name)" -ForegroundColor Gray
+        Write-Host "   Subscription: $($account.name)" -ForegroundColor Gray
+        Write-Host "   Tenant: $($account.tenantId)" -ForegroundColor Gray
     }
 } else {
     Write-Host "`n[2] AZURE AUTHENTICATION - SKIPPED" -ForegroundColor Yellow
@@ -154,9 +154,9 @@ $filesMissing = 0
 foreach ($file in $requiredFiles) {
     $fullPath = Join-Path $PSScriptRoot $file.Path
     if (Test-Path $fullPath) {
-        Write-Host "  ✓ $($file.Type): $($file.Path)" -ForegroundColor Green
+        Write-Host "   $($file.Type): $($file.Path)" -ForegroundColor Green
     } else {
-        Write-Host "  ✗ MISSING: $($file.Path)" -ForegroundColor Red
+        Write-Host "   MISSING: $($file.Path)" -ForegroundColor Red
         $filesMissing++
         $script:validationErrors += @{
             Name = "File: $($file.Path)"
@@ -166,7 +166,7 @@ foreach ($file in $requiredFiles) {
 }
 
 if ($filesMissing -eq 0) {
-    Write-Host "`n  All $($requiredFiles.Count) required files found ✓" -ForegroundColor Green
+    Write-Host "`n  All $($requiredFiles.Count) required files found " -ForegroundColor Green
 }
 
 # ============================================
@@ -185,10 +185,10 @@ foreach ($script in $scriptFiles) {
     
     if ($errors.Count -eq 0) {
         if ($Detailed) {
-            Write-Host "  ✓ $($script.Name)" -ForegroundColor Green
+            Write-Host "   $($script.Name)" -ForegroundColor Green
         }
     } else {
-        Write-Host "  ✗ $($script.Name): $($errors.Count) error(s)" -ForegroundColor Red
+        Write-Host "   $($script.Name): $($errors.Count) error(s)" -ForegroundColor Red
         $syntaxErrors++
         if ($Detailed) {
             $errors | ForEach-Object {
@@ -199,9 +199,9 @@ foreach ($script in $scriptFiles) {
 }
 
 if ($syntaxErrors -eq 0) {
-    Write-Host "  All $($scriptFiles.Count) scripts passed syntax validation ✓" -ForegroundColor Green
+    Write-Host "  All $($scriptFiles.Count) scripts passed syntax validation " -ForegroundColor Green
 } else {
-    Write-Host "  $syntaxErrors script(s) have syntax errors ✗" -ForegroundColor Red
+    Write-Host "  $syntaxErrors script(s) have syntax errors " -ForegroundColor Red
     $script:validationErrors += @{
         Name = "Script Syntax"
         Instructions = "Fix syntax errors before deployment. Use -Detailed flag for details."
@@ -224,15 +224,15 @@ $bicepMissing = 0
 foreach ($bicep in $bicepFiles) {
     $fullPath = Join-Path $PSScriptRoot $bicep
     if (Test-Path $fullPath) {
-        Write-Host "  ✓ $bicep" -ForegroundColor Green
+        Write-Host "   $bicep" -ForegroundColor Green
     } else {
-        Write-Host "  ✗ MISSING: $bicep" -ForegroundColor Red
+        Write-Host "   MISSING: $bicep" -ForegroundColor Red
         $bicepMissing++
     }
 }
 
 if ($bicepMissing -eq 0) {
-    Write-Host "`n  All $($bicepFiles.Count) Bicep templates found ✓" -ForegroundColor Green
+    Write-Host "`n  All $($bicepFiles.Count) Bicep templates found " -ForegroundColor Green
 } else {
     $script:validationWarnings += @{
         Name = "Bicep Templates"
@@ -258,10 +258,10 @@ $docsMissing = 0
 foreach ($doc in $docs) {
     if (Test-Path (Join-Path $PSScriptRoot $doc)) {
         if ($Detailed) {
-            Write-Host "  ✓ $doc" -ForegroundColor Green
+            Write-Host "   $doc" -ForegroundColor Green
         }
     } else {
-        Write-Host "  ⚠ $doc not found" -ForegroundColor Yellow
+        Write-Host "   $doc not found" -ForegroundColor Yellow
         $docsMissing++
     }
 }
@@ -275,19 +275,19 @@ Write-Host "`n======================================" -ForegroundColor Cyan
 Write-Host "  VALIDATION SUMMARY" -ForegroundColor Cyan
 Write-Host "======================================" -ForegroundColor Cyan
 
-Write-Host "`n✅ Passed: $($script:validationPassed.Count)" -ForegroundColor Green
+Write-Host "`n Passed: $($script:validationPassed.Count)" -ForegroundColor Green
 if ($script:validationWarnings.Count -gt 0) {
-    Write-Host "⚠️  Warnings: $($script:validationWarnings.Count)" -ForegroundColor Yellow
+    Write-Host "  Warnings: $($script:validationWarnings.Count)" -ForegroundColor Yellow
 }
 if ($script:validationErrors.Count -gt 0) {
-    Write-Host "❌ Errors: $($script:validationErrors.Count)" -ForegroundColor Red
+    Write-Host " Errors: $($script:validationErrors.Count)" -ForegroundColor Red
 }
 
 # Display Errors
 if ($script:validationErrors.Count -gt 0) {
-    Write-Host "`n❌ CRITICAL ERRORS (must fix before deployment):" -ForegroundColor Red
+    Write-Host "`n CRITICAL ERRORS (must fix before deployment):" -ForegroundColor Red
     foreach ($error in $script:validationErrors) {
-        Write-Host "  • $($error.Name)" -ForegroundColor Red
+        Write-Host "   $($error.Name)" -ForegroundColor Red
         Write-Host "    $($error.Instructions)" -ForegroundColor Yellow
         if ($error.Error) {
             Write-Host "    Error: $($error.Error)" -ForegroundColor Gray
@@ -297,9 +297,9 @@ if ($script:validationErrors.Count -gt 0) {
 
 # Display Warnings
 if ($script:validationWarnings.Count -gt 0) {
-    Write-Host "`n⚠️  WARNINGS (recommended to fix):" -ForegroundColor Yellow
+    Write-Host "`n  WARNINGS (recommended to fix):" -ForegroundColor Yellow
     foreach ($warning in $script:validationWarnings) {
-        Write-Host "  • $($warning.Name)" -ForegroundColor Yellow
+        Write-Host "   $($warning.Name)" -ForegroundColor Yellow
         Write-Host "    $($warning.Instructions)" -ForegroundColor Gray
     }
 }
@@ -307,14 +307,14 @@ if ($script:validationWarnings.Count -gt 0) {
 # Final Status
 Write-Host "`n======================================" -ForegroundColor Cyan
 if ($script:validationErrors.Count -eq 0) {
-    Write-Host "  ✅ READY FOR DEPLOYMENT" -ForegroundColor Green
+    Write-Host "   READY FOR DEPLOYMENT" -ForegroundColor Green
     Write-Host "======================================" -ForegroundColor Cyan
     Write-Host "`nYou can now run:" -ForegroundColor White
     Write-Host "  .\Deploy-Complete-Modular.ps1 -SubscriptionId 'YOUR_SUB_ID' -BaseName 'azmon-demo'" -ForegroundColor Cyan
     Write-Host "`nSee README.md for detailed instructions." -ForegroundColor Gray
     exit 0
 } else {
-    Write-Host "  ❌ NOT READY - FIX ERRORS FIRST" -ForegroundColor Red
+    Write-Host "   NOT READY - FIX ERRORS FIRST" -ForegroundColor Red
     Write-Host "======================================" -ForegroundColor Cyan
     exit 1
 }
