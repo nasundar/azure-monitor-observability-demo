@@ -21,11 +21,17 @@ function Invoke-OTELDemoDeployment {
         [hashtable]$DeploymentOutputs = @{},
         [hashtable]$AppInsightsOutputs = @{},
         [hashtable]$AksOutputs = @{},
-        [bool]$ManualValidation = $true
+        [ValidateSet("delta", "cumulative")]
+        [string]$MetricsTemporalityPreference = "cumulative",
+        [ValidateSet("base2_exponential_bucket_histogram", "explicit_bucket_histogram")]
+        [string]$MetricsDefaultHistogramAggregation = "explicit_bucket_histogram",
+        [ValidateSet("otelcollector", "autoconfiguration")]
+        [string]$InstrumentationType = "otelcollector"
     )
 
-    Write-Host "`nSTEP 3: DEPLOYING OPENTELEMETRY DEMO" -ForegroundColor Magenta
+    Write-Host "`nSTEP 3: DEPLOYING OPENTELEMETRY DEMO ($InstrumentationType)" -ForegroundColor Magenta
     Write-Host "======================================" -ForegroundColor Magenta
+    Write-Host "Instrumentation Type: $InstrumentationType" -ForegroundColor Gray
     
     if ($SkipOtelDemo) {
         Write-Host "Skipping OpenTelemetry demo deployment as requested." -ForegroundColor Yellow
@@ -51,10 +57,6 @@ function Invoke-OTELDemoDeployment {
         throw "Missing Application Insights outputs for OTEL demo"
     }
     
-    if ($ManualValidation) {
-        Wait-ForManualValidation "Starting OTEL Demo Deployment" "About to deploy OpenTelemetry demo to AKS cluster. Verify that kubectl/helm are installed and AKS is accessible."
-    }
-    
     $clusterName = $DeploymentOutputs.aksClusterName.value
     $resourceGroup = $DeploymentOutputs.resourceGroupName.value
     
@@ -66,10 +68,6 @@ function Invoke-OTELDemoDeployment {
     Write-Host "`n=== Verifying Kubernetes Connectivity ===" -ForegroundColor Cyan
     Invoke-Command-Safe "kubectl get nodes" "Check cluster nodes" $true
     
-    if ($ManualValidation) {
-        Wait-ForManualValidation "Kubernetes Connectivity Verified" "Verify that kubectl can connect to AKS and nodes are ready. Run 'kubectl get nodes' to check."
-    }
-    
     # Create namespace
     Write-Host "`n=== Creating Namespace ===" -ForegroundColor Cyan
     Invoke-Command-Safe "kubectl create namespace otel-demo --dry-run=client -o yaml | kubectl apply -f -" "Create namespace otel-demo" $true
@@ -78,7 +76,7 @@ function Invoke-OTELDemoDeployment {
     Write-Host "Verifying namespace creation..." -ForegroundColor Gray
     $namespaceCheck = & kubectl get namespace otel-demo --no-headers 2>$null
     if ($namespaceCheck) {
-        Write-Host "✓ Namespace 'otel-demo' exists and is ready" -ForegroundColor Green
+        Write-Host " Namespace 'otel-demo' exists and is ready" -ForegroundColor Green
     } else {
         throw "Failed to create or verify namespace 'otel-demo'"
     }
@@ -144,7 +142,13 @@ function Invoke-OTELDemoDeployment {
     Write-Host "  (This identity is extracted directly from AKS, same as Configure-AKSPermissions)" -ForegroundColor Gray
     
     # Create deployment file from template
-    $templatePath = Join-Path $PSScriptRoot "..\..\modules\otel-demo-deployment-template.yaml"
+    if ($InstrumentationType -eq "autoconfiguration") {
+        $templatePath = Join-Path $PSScriptRoot "..\..\modules\otel-demo-autoconfig-template.yaml"
+        Write-Host "Using auto-configuration template (no OpenTelemetry Collector)" -ForegroundColor Yellow
+    } else {
+        $templatePath = Join-Path $PSScriptRoot "..\..\modules\otel-demo-deployment-template.yaml"
+        Write-Host "Using OpenTelemetry Collector template" -ForegroundColor Yellow
+    }
     $deploymentPath = Join-Path $PSScriptRoot "..\..\modules\otel-demo-deployment.yaml"
     
     Write-Host "Creating deployment file from template..." -ForegroundColor Cyan
@@ -156,14 +160,38 @@ function Invoke-OTELDemoDeployment {
     # Read template and replace placeholders
     $templateContent = Get-Content $templatePath -Raw -Encoding UTF8
     
-    # Remove large ConfigMaps that exceed Kubernetes annotation size limits
+    # Remove large ConfigMaps that exceed Kubernetes annotation size limits (for both modes)
     $templateContent = Remove-LargeConfigMaps -TemplateContent $templateContent
     
-    # Replace Application Insights and Managed Identity placeholders
+    # Replace Application Insights and configuration placeholders
+    # Common replacements for both modes
     $deploymentContent = $templateContent -replace '\{\{APP_INSIGHTS_TRACES_ENDPOINT\}\}', $tracesEndpoint
     $deploymentContent = $deploymentContent -replace '\{\{APP_INSIGHTS_LOGS_ENDPOINT\}\}', $logsEndpoint
     $deploymentContent = $deploymentContent -replace '\{\{APP_INSIGHTS_METRICS_ENDPOINT\}\}', $metricsEndpoint
     $deploymentContent = $deploymentContent -replace '\{\{AKS_VMSS-AGENTPOOL_MI\}\}', $managedIdentityClientId
+    
+    # Determine metric type description based on combination of temporality and aggregation
+    $metricTypeDescription = "$MetricsTemporalityPreference-"
+    if ($MetricsDefaultHistogramAggregation -eq "base2_exponential_bucket_histogram") {
+        $metricTypeDescription += "exponential"
+    } else {
+        $metricTypeDescription += "explicit"
+    }
+    
+    # Replace metrics configuration placeholders
+    $deploymentContent = $deploymentContent -replace '\{\{METRICS_TEMPORALITY_PREFERENCE\}\}', $MetricsTemporalityPreference
+    $deploymentContent = $deploymentContent -replace '\{\{METRICS_DEFAULT_HISTOGRAM_AGGREGATION\}\}', $MetricsDefaultHistogramAggregation
+    $deploymentContent = $deploymentContent -replace '\{\{METRIC_TYPE_DESCRIPTION\}\}', $metricTypeDescription
+    
+    if ($InstrumentationType -eq "otelcollector") {
+        Write-Host "Using collector mode with metrics configuration:" -ForegroundColor Yellow
+        Write-Host "  Temporality Preference: $MetricsTemporalityPreference" -ForegroundColor Gray
+        Write-Host "  Histogram Aggregation: $MetricsDefaultHistogramAggregation" -ForegroundColor Gray
+        Write-Host "  Metric Type Description: $metricTypeDescription" -ForegroundColor Gray
+    } else {
+        Write-Host "Auto-configuration mode: All required placeholders replaced" -ForegroundColor Yellow
+        Write-Host "Application Insights endpoints and managed identity configured, auto-instrumentation handles the rest" -ForegroundColor Yellow
+    }
     
     # Ensure clean YAML output - remove any potential control characters
     $deploymentContent = $deploymentContent -replace '[\x00-\x08\x0B\x0C\x0E-\x1F]', ''
@@ -173,12 +201,59 @@ function Invoke-OTELDemoDeployment {
     [System.IO.File]::WriteAllText($deploymentPath, $deploymentContent, $utf8NoBom)
     Write-Host "Deployment file created: $deploymentPath" -ForegroundColor Green
     
-    if ($ManualValidation) {
-        Wait-ForManualValidation "Ready to Deploy OTEL Demo" "OTEL Demo deployment file prepared with Application Insights integration. About to deploy to Kubernetes."
-    }
-    
     # Deploy OpenTelemetry Demo
     Write-Host "`n=== Deploying OpenTelemetry Demo ===" -ForegroundColor Cyan
+    
+    # For auto-configuration mode, create Azure Monitor auto-instrumentation first
+    if ($InstrumentationType -eq "autoconfiguration") {
+        Write-Host "`n=== Setting up Azure Monitor Auto-Instrumentation ===" -ForegroundColor Cyan
+        Write-Host "Creating namespace-wide auto-instrumentation for otel-demo..." -ForegroundColor Yellow
+        
+        # Get Application Insights connection string from the outputs
+        # Note: We need the connection string, not just the OTLP endpoints
+        if (-not $AppInsightsOutputs.connectionString -or [string]::IsNullOrEmpty($AppInsightsOutputs.connectionString.value)) {
+            Write-Host "Warning: Application Insights connection string not available in outputs" -ForegroundColor Yellow
+            Write-Host "Auto-instrumentation requires the connection string - proceeding with demo deployment only" -ForegroundColor Yellow
+        } else {
+            $connectionString = $AppInsightsOutputs.connectionString.value
+            
+            Write-Host "Application Insights connection string found - enabling auto-instrumentation" -ForegroundColor Green
+            
+            # Load the Azure Monitor Instrumentation template
+            $instrumentationTemplatePath = Join-Path $PSScriptRoot "..\..\modules\azure-monitor-instrumentation-template.yaml"
+            if (-not (Test-Path $instrumentationTemplatePath)) {
+                Write-Host "Warning: Azure Monitor instrumentation template not found: $instrumentationTemplatePath" -ForegroundColor Yellow
+                Write-Host "Proceeding with demo deployment only" -ForegroundColor Yellow
+            } else {
+                # Read template and replace connection string placeholder
+                $instrumentationTemplate = Get-Content $instrumentationTemplatePath -Raw -Encoding UTF8
+                $instrumentationYaml = $instrumentationTemplate -replace '\{\{APPLICATION_INSIGHTS_CONNECTION_STRING\}\}', $connectionString
+                
+                # Save the processed instrumentation file
+                $instrumentationPath = Join-Path $PSScriptRoot "..\..\modules\azure-monitor-instrumentation.yaml"
+                $utf8NoBom = New-Object System.Text.UTF8Encoding $false
+                [System.IO.File]::WriteAllText($instrumentationPath, $instrumentationYaml, $utf8NoBom)
+                
+                Write-Host "Applying Azure Monitor auto-instrumentation..." -ForegroundColor Cyan
+                try {
+                    $instrumentationResult = & kubectl apply -f $instrumentationPath 2>&1
+                    if ($LASTEXITCODE -eq 0) {
+                        Write-Host " Azure Monitor auto-instrumentation applied successfully" -ForegroundColor Green
+                        Write-Host " Namespace-wide auto-instrumentation enabled for otel-demo" -ForegroundColor Green
+                    } else {
+                        Write-Host "Warning: Auto-instrumentation setup had issues:" -ForegroundColor Yellow
+                        $instrumentationResult | ForEach-Object { Write-Host "  $_" -ForegroundColor Yellow }
+                    }
+                } catch {
+                    Write-Host "Warning: Could not apply auto-instrumentation: $($_.Exception.Message)" -ForegroundColor Yellow
+                }
+                
+                # Clean up the generated file
+                Remove-Item $instrumentationPath -Force -ErrorAction SilentlyContinue
+            }
+        }
+    }
+    
     Write-Host "Using Application Insights OTLP endpoints for telemetry collection" -ForegroundColor Yellow
     
     try {
@@ -197,11 +272,11 @@ function Invoke-OTELDemoDeployment {
             $deployResult | ForEach-Object { 
                 $line = $_.ToString()
                 if ($line -match "created|configured|unchanged") {
-                    Write-Host "  ✓ $line" -ForegroundColor Green
+                    Write-Host "   $line" -ForegroundColor Green
                 } elseif ($line -match "Warning:") {
-                    Write-Host "  ⚠ $line" -ForegroundColor Yellow
+                    Write-Host "   $line" -ForegroundColor Yellow
                 } elseif ($line -match "error|Error|invalid") {
-                    Write-Host "  ✗ $line" -ForegroundColor Red
+                    Write-Host "   $line" -ForegroundColor Red
                 } else {
                     Write-Host "  $line" -ForegroundColor Gray
                 }
@@ -252,34 +327,55 @@ function Invoke-OTELDemoDeployment {
     Invoke-Command-Safe "kubectl get deployments --namespace otel-demo" "Check deployment status" $false
     Invoke-Command-Safe "kubectl get pods --namespace otel-demo" "Check pod status" $false
     
-    if ($ManualValidation) {
-        Wait-ForManualValidation "OTEL Demo Deployed" "Verify that OTEL demo pods are running. Check with 'kubectl get pods -n otel-demo' and 'kubectl get services -n otel-demo'."
+    # For auto-configuration mode, restart deployments to enable auto-instrumentation
+    if ($InstrumentationType -eq "autoconfiguration") {
+        Write-Host "`n=== Restarting Deployments for Auto-Instrumentation ===" -ForegroundColor Cyan
+        Write-Host "Restarting deployments to enable Azure Monitor auto-instrumentation..." -ForegroundColor Yellow
+        
+        try {
+            # Get all deployments in the namespace
+            $deployments = & kubectl get deployments -n otel-demo --no-headers -o custom-columns=":metadata.name" 2>$null
+            if ($deployments) {
+                $deploymentList = $deployments | Where-Object { $_.Trim() -ne "" }
+                Write-Host "Found $($deploymentList.Count) deployments to restart" -ForegroundColor Gray
+                
+                foreach ($deployment in $deploymentList) {
+                    $deploymentName = $deployment.Trim()
+                    if ($deploymentName) {
+                        Write-Host "Restarting deployment: $deploymentName" -ForegroundColor Gray
+                        & kubectl rollout restart deployment $deploymentName -n otel-demo 2>&1 | Out-Null
+                    }
+                }
+                
+                Write-Host " All deployments restarted for auto-instrumentation" -ForegroundColor Green
+                Write-Host "Azure Monitor will now automatically instrument the pods" -ForegroundColor Green
+            } else {
+                Write-Host "No deployments found to restart" -ForegroundColor Yellow
+            }
+        } catch {
+            Write-Host "Warning: Could not restart deployments: $($_.Exception.Message)" -ForegroundColor Yellow
+        }
     }
     
-    # Wait for LoadBalancer external IP
-    Write-Host "`n=== Waiting for LoadBalancer External IP ===" -ForegroundColor Cyan
-    Write-Host "Waiting for LoadBalancer to get external IP (this may take a few minutes)..." -ForegroundColor Yellow
-    
-    $timeout = 300 # 5 minutes
-    $elapsed = 0
+    # Check LoadBalancer service status (without waiting)
+    Write-Host "`n=== Checking LoadBalancer Service ===" -ForegroundColor Cyan
+    $serviceInfo = Invoke-Command-Safe "kubectl get service frontend-proxy --namespace otel-demo -o jsonpath='{.status.loadBalancer.ingress[0].ip}'" "Get LoadBalancer IP" $false
     $externalIP = $null
-    
-    while ($elapsed -lt $timeout -and -not $externalIP) {
-        Start-Sleep -Seconds 10
-        $elapsed += 10
-        
-        $serviceInfo = Invoke-Command-Safe "kubectl get service frontend-proxy --namespace otel-demo -o jsonpath='{.status.loadBalancer.ingress[0].ip}'" "Get LoadBalancer IP" $false
-        if ($serviceInfo -and $serviceInfo -ne "<none>" -and $serviceInfo.Trim() -ne "") {
-            $externalIP = $serviceInfo.Trim()
-            break
-        }
-        
-        Write-Host "Still waiting for external IP... $elapsed/$timeout seconds" -ForegroundColor Gray
+    if ($serviceInfo -and $serviceInfo -ne "<none>" -and $serviceInfo.Trim() -ne "") {
+        $externalIP = $serviceInfo.Trim()
+        Write-Host "LoadBalancer external IP available: $externalIP" -ForegroundColor Green
+    } else {
+        Write-Host "LoadBalancer external IP not yet available (this is normal and will be assigned shortly)" -ForegroundColor Yellow
     }
     
     # Display access information
     Write-Host "`n=== OpenTelemetry Demo deployment completed! ===" -ForegroundColor Green
-    Write-Host "Telemetry data is being sent to Application Insights via OTLP endpoints" -ForegroundColor Cyan
+    if ($InstrumentationType -eq "autoconfiguration") {
+        Write-Host "Azure Monitor auto-instrumentation enabled for the otel-demo namespace" -ForegroundColor Cyan
+        Write-Host "All deployments have been restarted to enable automatic telemetry collection" -ForegroundColor Cyan
+    } else {
+        Write-Host "Telemetry data is being sent to Application Insights via OTLP endpoints" -ForegroundColor Cyan
+    }
     
     if ($externalIP) {
         Write-Host "`nOpenTelemetry Demo is accessible at:" -ForegroundColor Green
@@ -290,6 +386,7 @@ function Invoke-OTELDemoDeployment {
         Write-Host "Feature Flags: http://$externalIP:8080/feature/" -ForegroundColor White
         
         Write-Host "`nApplication Insights Integration:" -ForegroundColor Cyan
+        Write-Host "  Instrumentation Type: $InstrumentationType" -ForegroundColor Gray
         Write-Host "  Traces: Sent to $tracesEndpoint" -ForegroundColor Gray
         Write-Host "  Logs: Sent to $logsEndpoint" -ForegroundColor Gray
         Write-Host "  Metrics: Sent to $metricsEndpoint" -ForegroundColor Gray

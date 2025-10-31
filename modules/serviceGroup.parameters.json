@@ -1,0 +1,9 @@
+﻿{
+    "contentVersion":  "1.0.0.0",
+    "$schema":  "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+    "parameters":  {
+                       "name":  {
+                                    "value":  "demoapp4-SG"
+                                }
+                   }
+}

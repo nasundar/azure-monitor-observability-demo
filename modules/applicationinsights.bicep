@@ -22,6 +22,7 @@ resource applicationInsights 'Microsoft.Insights/components@2025-01-23-preview' 
     ApplicationId: applicationInsightsName
     Application_Type: applicationType
     Flow_Type: 'Redfield'
+    AzureMonitorWorkspaceIngestionMode: 'Enabled'
     Request_Source: requestSource
     WorkspaceResourceId: null
     AzureMonitorWorkspaceResourceId: null
@@ -32,6 +33,7 @@ resource applicationInsights 'Microsoft.Insights/components@2025-01-23-preview' 
 output applicationInsightsId string = applicationInsights.id
 output applicationInsightsName string = applicationInsights.name
 output instrumentationKey string = applicationInsights.properties.InstrumentationKey
+output connectionString string = applicationInsights.properties.ConnectionString
 output appId string = applicationInsights.properties.AppId
 output logAnalyticsWorkspaceId string = applicationInsights.properties.WorkspaceResourceId
 output azureMonitorWorkspaceId string = applicationInsights.properties.AzureMonitorWorkspaceResourceId

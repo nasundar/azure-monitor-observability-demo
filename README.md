@@ -1,4 +1,4 @@
-# Azure Monitor Ignite Demo
+# Azure Monitor Observability Demo
 
 A **complete, production-ready** deployment solution for Azure Kubernetes Service (AKS) with comprehensive Azure Monitor integration, OpenTelemetry demo application, and Application Insights OTLP support.
 
@@ -17,6 +17,15 @@ az --version           # Need: 2.50.0+
 $PSVersionTable.PSVersion  # Need: 7.0.0+  
 kubectl version --client   # Need: 1.25.0+
 az account show       # Verify subscription access
+```
+
+### Parameter Configuration (Optional)
+For advanced scenarios, you can customize Bicep parameters:
+```powershell
+# Copy template parameters to local files
+Copy-Item "modules\*.parameters.json" -Destination { $_.Name -replace '\.parameters\.json$', '.parameters.local.json' }
+# Edit .local.json files with your specific values
+# See PARAMETER_FILES_GUIDE.md for details
 ```
 
 ### One-Command Deployment (2 minutes)
@@ -249,7 +258,6 @@ See **[CONTRIBUTING.md](CONTRIBUTING.md)** for detailed guidelines on:
 - [Azure Kubernetes Service Documentation](https://docs.microsoft.com/en-us/azure/aks/)
 - [OpenTelemetry Documentation](https://opentelemetry.io/docs/)
 - [Application Insights OTLP Support](https://docs.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-overview)
-```
 
 ## 📋 Prerequisites
 
@@ -261,37 +269,41 @@ See **[CONTRIBUTING.md](CONTRIBUTING.md)** for detailed guidelines on:
 ## 📂 Project Structure
 
 ```
-AzMon-Ignite-Demo/
-├── Deploy-Complete-Modular.ps1          # Orchestrator for complete deployment
+azure-monitor-observability-demo/
+├── Deploy-Complete-Modular.ps1          # Main orchestrator for complete deployment
+├── Validate-Environment.ps1             # Environment validation script  
 ├── README.md                            # This documentation
-├── MODULAR_ARCHITECTURE_COMPLETE.md     # Architecture deep-dive
+├── CONTRIBUTING.md                      # Development guidelines
 ├── modules/                             # Bicep infrastructure templates
-│   ├── aks.bicep                        # AKS cluster template (RG level)
+│   ├── aks.bicep                        # AKS cluster template
 │   ├── aks.parameters.json              # AKS parameters
-│   ├── appinsights.bicep                # Application Insights template (Sub level)
-│   ├── appinsights.parameters.json      # App Insights parameters
-│   ├── loganalytics.bicep               # Log Analytics workspace template
-│   ├── loganalytics.parameters.json     # Log Analytics parameters
-│   ├── azure-monitor-workspace.bicep    # Azure Monitor workspace template
-│   └── azure-monitor-workspace.parameters.json
+│   ├── applicationinsights.bicep        # Application Insights template
+│   ├── applicationinsights.parameters.json  # App Insights parameters
+│   ├── grafana.bicep                    # Grafana workspace template
+│   ├── grafana.parameters.json          # Grafana parameters
+│   ├── otel-demo-deployment-template.yaml     # OTEL demo deployment
+│   ├── azure-monitor-instrumentation-template.yaml  # Azure Monitor config
+│   └── otel-demo-autoconfig-template.yaml     # OTEL auto-configuration
 ├── scripts/
+│   ├── core/                            # Core functionality
+│   │   ├── Common-Functions.ps1         # Shared utilities
+│   │   └── Prerequisites.ps1            # Prerequisites setup
 │   ├── deployment/                      # Modular deployment scripts
 │   │   ├── Deploy-LogAnalytics.ps1      # Log Analytics deployment
 │   │   ├── Deploy-AzureMonitorWorkspace.ps1  # Azure Monitor workspace
 │   │   ├── Deploy-ApplicationInsights.ps1    # Application Insights
+│   │   ├── Deploy-Grafana.ps1           # Grafana deployment
 │   │   ├── Deploy-AKS.ps1               # AKS cluster deployment
-│   │   └── Deploy-OTELDemo.ps1          # OpenTelemetry demo
+│   │   ├── Deploy-OTELDemo.ps1          # OpenTelemetry demo
+│   │   ├── Configure-AKSPermissions.ps1 # AKS permissions configuration
+│   │   └── ConfigMap-Utilities.ps1      # Kubernetes ConfigMap utilities
 │   ├── utilities/                       # Helper scripts
+│   │   ├── Configure-ExistingAKSMonitoring.ps1  # Existing AKS setup
 │   │   └── Resource-Checks.ps1          # Resource validation
 │   └── README.md                        # Scripts documentation
-└── tools/
-    ├── powershell-validation/           # Validation and linting tools
-    │   ├── Test-PowerShellSyntax.ps1
-    │   ├── Find-MissingBraces.ps1
-    │   ├── Validate-TryCatch.ps1
-    │   ├── Format-PowerShellCode.ps1
-    │   └── Quick-Fix.ps1
-    └── README.md
+└── docs/
+    ├── TROUBLESHOOTING.md               # Common issues and solutions
+    └── AKS-Monitoring-Configuration.md  # Advanced monitoring setup
 ```
 
 ## 🏗️ Key Design Principles
@@ -320,42 +332,48 @@ AzMon-Ignite-Demo/
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  1. Log Analytics Workspace                                     │
-│     - Central log storage                                       │
-│     - Retention policies                                        │
+│  1. Log Analytics Workspace                                    │
+│     • Central log storage                                      │
+│     • Retention policies                                       │
 └─────────────────┬───────────────────────────────────────────────┘
                   │
                   ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│  2. Azure Monitor Workspace                                     │
-│     - Prometheus metrics storage                                │
-│     - Managed Grafana integration                               │
+│  2. Azure Monitor Workspace                                    │
+│     • Prometheus metrics storage                               │
+│     • Managed Grafana integration                              │
 └─────────────────┬───────────────────────────────────────────────┘
                   │
                   ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│  3. Application Insights                                        │
-│     - APM and distributed tracing                               │
-│     - OTLP endpoints (logs, metrics, traces)                    │
-│     - Auto-instrumentation support                              │
+│  3. Application Insights                                       │
+│     • APM and distributed tracing                              │
+│     • OTLP endpoints (logs, metrics, traces)                   │
+│     • Auto-instrumentation support                             │
 └─────────────────┬───────────────────────────────────────────────┘
                   │
                   ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│  4. AKS Cluster                                                 │
-│     - Azure Monitor integration                                 │
-│     - Container Insights enabled                                │
-│     - Prometheus metrics collection                             │
-│     - OTLP endpoints configured                                 │
+│  4. Grafana Workspace                                          │
+│     • Managed Grafana service                                  │
+│     • Dashboard and alerting                                   │
 └─────────────────┬───────────────────────────────────────────────┘
                   │
                   ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│  5. OpenTelemetry Demo (Optional
-│     - Multi-service e-commerce app                              │
-│     - Automatic telemetry generation                            │
-│     - Grafana dashboards                                        │
-│     - Jaeger tracing UI                                         │
+│  5. AKS Cluster                                                │
+│     • Azure Monitor integration                                │
+│     • Container Insights enabled                               │
+│     • Prometheus metrics collection                            │
+│     • OTLP endpoints configured                                │
+└─────────────────┬───────────────────────────────────────────────┘
+                  │
+                  ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  6. OpenTelemetry Demo (Optional)                              │
+│     • Multi-service e-commerce app                             │
+│     • Automatic telemetry generation                           │
+│     • End-to-end observability demo                            │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -399,6 +417,23 @@ The `Deploy-Complete-Modular.ps1` orchestrator provides additional options:
 - **`-WaitForFeatures`**: Wait for Azure feature registration (default: true)
 - **`-ManualValidation`**: Pause between steps for manual verification
 
+### OpenTelemetry Metrics Configuration Parameters
+
+Control how the OpenTelemetry demo application exports metrics:
+
+- **`-MetricsTemporalityPreference`**: Metrics temporality type (default: "cumulative")
+  - `"cumulative"`: Aggregated values since the start of the process
+  - `"delta"`: Values since the last collection interval
+- **`-MetricsDefaultHistogramAggregation`**: Histogram aggregation type (default: "explicit_bucket_histogram")
+  - `"explicit_bucket_histogram"`: Traditional explicit bucket histograms
+  - `"base2_exponential_bucket_histogram"`: Exponential histograms with base-2 exponential buckets
+
+The `metric.type.description` is automatically set based on the combination:
+- `cumulative` + `explicit_bucket_histogram` → `cumulative-explicit`
+- `cumulative` + `base2_exponential_bucket_histogram` → `cumulative-exponential`
+- `delta` + `explicit_bucket_histogram` → `delta-explicit`
+- `delta` + `base2_exponential_bucket_histogram` → `delta-exponential`
+
 ## 💡 Usage Examples
 
 ### Complete Deployment (Recommended for First-Time Setup)
@@ -440,6 +475,36 @@ Deploy everything with the orchestrator:
     -SubscriptionId "12345678-1234-1234-1234-123456789012" `
     -BaseName "myproject" `
     -ManualValidation
+```
+
+### OpenTelemetry Metrics Configuration Examples
+
+Configure different metrics export behaviors:
+
+```powershell
+# Default configuration (cumulative + explicit buckets)
+.\Deploy-Complete-Modular.ps1 `
+    -SubscriptionId "12345678-1234-1234-1234-123456789012" `
+    -BaseName "myproject"
+
+# Use delta temporality for reduced bandwidth
+.\Deploy-Complete-Modular.ps1 `
+    -SubscriptionId "12345678-1234-1234-1234-123456789012" `
+    -BaseName "myproject" `
+    -MetricsTemporalityPreference "delta"
+
+# Use exponential histograms for better precision
+.\Deploy-Complete-Modular.ps1 `
+    -SubscriptionId "12345678-1234-1234-1234-123456789012" `
+    -BaseName "myproject" `
+    -MetricsDefaultHistogramAggregation "base2_exponential_bucket_histogram"
+
+# Combine delta temporality with exponential histograms
+.\Deploy-Complete-Modular.ps1 `
+    -SubscriptionId "12345678-1234-1234-1234-123456789012" `
+    -BaseName "myproject" `
+    -MetricsTemporalityPreference "delta" `
+    -MetricsDefaultHistogramAggregation "base2_exponential_bucket_histogram"
 ```
 
 ### Modular Deployment (Advanced)
@@ -795,4 +860,4 @@ This project is provided as-is for demonstration and educational purposes.
 
 ---
 
-**Built with ❤️ for Azure Monitor Ignite Demo**
+**Built with ❤️ for Azure Monitor Observability Demo**

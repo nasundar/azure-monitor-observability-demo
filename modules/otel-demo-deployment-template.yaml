@@ -301,7 +301,7 @@ data:
         actions:
         - action: insert
           key: metric.type.description
-          value: cumulative-explicit
+          value: {{METRIC_TYPE_DESCRIPTION}}
       k8sattributes:
         auth_type: "serviceAccount"
         extract:
@@ -11542,9 +11542,9 @@ spec:
             - name: OTEL_COLLECTOR_NAME
               value: otel-collector
             - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-              value: cumulative
+              value: {{METRICS_TEMPORALITY_PREFERENCE}}
             - name: OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
-              value: explicit_bucket_histogram
+              value: {{METRICS_DEFAULT_HISTOGRAM_AGGREGATION}}
             - name: KAFKA_ADDR
               value: kafka:9092
             - name: OTEL_RESOURCE_ATTRIBUTES
@@ -11609,9 +11609,9 @@ spec:
             - name: OTEL_COLLECTOR_NAME
               value: otel-collector
             - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-              value: cumulative
+              value: {{METRICS_TEMPORALITY_PREFERENCE}}
             - name: OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
-              value: explicit_bucket_histogram
+              value: {{METRICS_DEFAULT_HISTOGRAM_AGGREGATION}}
             - name: AD_PORT
               value: "8080"
             - name: FLAGD_HOST
@@ -11675,9 +11675,9 @@ spec:
             - name: OTEL_COLLECTOR_NAME
               value: otel-collector
             - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-              value: cumulative
+              value: {{METRICS_TEMPORALITY_PREFERENCE}}
             - name: OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
-              value: explicit_bucket_histogram
+              value: {{METRICS_DEFAULT_HISTOGRAM_AGGREGATION}}
             - name: CART_PORT
               value: "8080"
             - name: ASPNETCORE_URLS
@@ -11751,9 +11751,9 @@ spec:
             - name: OTEL_COLLECTOR_NAME
               value: otel-collector
             - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-              value: cumulative
+              value: {{METRICS_TEMPORALITY_PREFERENCE}}
             - name: OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
-              value: explicit_bucket_histogram
+              value: {{METRICS_DEFAULT_HISTOGRAM_AGGREGATION}}
             - name: CHECKOUT_PORT
               value: "8080"
             - name: CART_ADDR
@@ -11836,9 +11836,9 @@ spec:
             - name: OTEL_COLLECTOR_NAME
               value: otel-collector
             - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-              value: cumulative
+              value: {{METRICS_TEMPORALITY_PREFERENCE}}
             - name: OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
-              value: explicit_bucket_histogram
+              value: {{METRICS_DEFAULT_HISTOGRAM_AGGREGATION}}
             - name: CURRENCY_PORT
               value: "8080"
             - name: VERSION
@@ -11898,9 +11898,9 @@ spec:
             - name: OTEL_COLLECTOR_NAME
               value: otel-collector
             - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-              value: cumulative
+              value: {{METRICS_TEMPORALITY_PREFERENCE}}
             - name: OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
-              value: explicit_bucket_histogram
+              value: {{METRICS_DEFAULT_HISTOGRAM_AGGREGATION}}
             - name: EMAIL_PORT
               value: "8080"
             - name: APP_ENV
@@ -11971,9 +11971,9 @@ spec:
             - name: OTEL_COLLECTOR_NAME
               value: otel-collector
             - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-              value: cumulative
+              value: {{METRICS_TEMPORALITY_PREFERENCE}}
             - name: OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
-              value: explicit_bucket_histogram
+              value: {{METRICS_DEFAULT_HISTOGRAM_AGGREGATION}}
             - name: FLAGD_METRICS_EXPORTER
               value: otel
             - name: FLAGD_OTEL_COLLECTOR_URI
@@ -12002,9 +12002,9 @@ spec:
             - name: OTEL_COLLECTOR_NAME
               value: otel-collector
             - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-              value: cumulative
+              value: {{METRICS_TEMPORALITY_PREFERENCE}}
             - name: OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
-              value: explicit_bucket_histogram
+              value: {{METRICS_DEFAULT_HISTOGRAM_AGGREGATION}}
             - name: FLAGD_METRICS_EXPORTER
               value: otel
             - name: OTEL_RESOURCE_ATTRIBUTES
@@ -12077,9 +12077,9 @@ spec:
             - name: OTEL_COLLECTOR_NAME
               value: otel-collector
             - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-              value: cumulative
+              value: {{METRICS_TEMPORALITY_PREFERENCE}}
             - name: OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
-              value: explicit_bucket_histogram
+              value: {{METRICS_DEFAULT_HISTOGRAM_AGGREGATION}}
             - name: KAFKA_ADDR
               value: kafka:9092
             - name: FLAGD_HOST
@@ -12150,9 +12150,9 @@ spec:
             - name: OTEL_COLLECTOR_NAME
               value: otel-collector
             - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-              value: cumulative
+              value: {{METRICS_TEMPORALITY_PREFERENCE}}
             - name: OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
-              value: explicit_bucket_histogram
+              value: {{METRICS_DEFAULT_HISTOGRAM_AGGREGATION}}
             - name: FRONTEND_PORT
               value: "8080"
             - name: FRONTEND_ADDR
@@ -12240,9 +12240,9 @@ spec:
             - name: OTEL_COLLECTOR_NAME
               value: otel-collector
             - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-              value: cumulative
+              value: {{METRICS_TEMPORALITY_PREFERENCE}}
             - name: OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
-              value: explicit_bucket_histogram
+              value: {{METRICS_DEFAULT_HISTOGRAM_AGGREGATION}}
             - name: ENVOY_PORT
               value: "8080"
             - name: FLAGD_HOST
@@ -12338,9 +12338,9 @@ spec:
             - name: OTEL_COLLECTOR_NAME
               value: otel-collector
             - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-              value: cumulative
+              value: {{METRICS_TEMPORALITY_PREFERENCE}}
             - name: OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
-              value: explicit_bucket_histogram
+              value: {{METRICS_DEFAULT_HISTOGRAM_AGGREGATION}}
             - name: IMAGE_PROVIDER_PORT
               value: "8081"
             - name: OTEL_COLLECTOR_PORT_GRPC
@@ -12404,9 +12404,9 @@ spec:
             - name: OTEL_COLLECTOR_NAME
               value: otel-collector
             - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-              value: cumulative
+              value: {{METRICS_TEMPORALITY_PREFERENCE}}
             - name: OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
-              value: explicit_bucket_histogram
+              value: {{METRICS_DEFAULT_HISTOGRAM_AGGREGATION}}
             - name: KAFKA_ADVERTISED_LISTENERS
               value: PLAINTEXT://kafka:9092
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
@@ -12472,9 +12472,9 @@ spec:
             - name: OTEL_COLLECTOR_NAME
               value: otel-collector
             - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-              value: cumulative
+              value: {{METRICS_TEMPORALITY_PREFERENCE}}
             - name: OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
-              value: explicit_bucket_histogram
+              value: {{METRICS_DEFAULT_HISTOGRAM_AGGREGATION}}
             - name: LOCUST_WEB_HOST
               value: 0.0.0.0
             - name: LOCUST_WEB_PORT
@@ -12554,9 +12554,9 @@ spec:
             - name: OTEL_COLLECTOR_NAME
               value: otel-collector
             - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-              value: cumulative
+              value: {{METRICS_TEMPORALITY_PREFERENCE}}
             - name: OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
-              value: explicit_bucket_histogram
+              value: {{METRICS_DEFAULT_HISTOGRAM_AGGREGATION}}
             - name: PAYMENT_PORT
               value: "8080"
             - name: FLAGD_HOST
@@ -12624,9 +12624,9 @@ spec:
             - name: OTEL_COLLECTOR_NAME
               value: otel-collector
             - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-              value: cumulative
+              value: {{METRICS_TEMPORALITY_PREFERENCE}}
             - name: OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
-              value: explicit_bucket_histogram
+              value: {{METRICS_DEFAULT_HISTOGRAM_AGGREGATION}}
             - name: PRODUCT_CATALOG_PORT
               value: "8080"
             - name: PRODUCT_CATALOG_RELOAD_INTERVAL
@@ -12697,9 +12697,9 @@ spec:
             - name: OTEL_COLLECTOR_NAME
               value: otel-collector
             - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-              value: cumulative
+              value: {{METRICS_TEMPORALITY_PREFERENCE}}
             - name: OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
-              value: explicit_bucket_histogram
+              value: {{METRICS_DEFAULT_HISTOGRAM_AGGREGATION}}
             - name: QUOTE_PORT
               value: "8080"
             - name: OTEL_PHP_AUTOLOAD_ENABLED
@@ -12765,9 +12765,9 @@ spec:
             - name: OTEL_COLLECTOR_NAME
               value: otel-collector
             - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-              value: cumulative
+              value: {{METRICS_TEMPORALITY_PREFERENCE}}
             - name: OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
-              value: explicit_bucket_histogram
+              value: {{METRICS_DEFAULT_HISTOGRAM_AGGREGATION}}
             - name: RECOMMENDATION_PORT
               value: "8080"
             - name: PRODUCT_CATALOG_ADDR
@@ -12837,9 +12837,9 @@ spec:
             - name: OTEL_COLLECTOR_NAME
               value: otel-collector
             - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-              value: cumulative
+              value: {{METRICS_TEMPORALITY_PREFERENCE}}
             - name: OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
-              value: explicit_bucket_histogram
+              value: {{METRICS_DEFAULT_HISTOGRAM_AGGREGATION}}
             - name: SHIPPING_PORT
               value: "8080"
             - name: QUOTE_ADDR
@@ -12901,9 +12901,9 @@ spec:
             - name: OTEL_COLLECTOR_NAME
               value: otel-collector
             - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-              value: cumulative
+              value: {{METRICS_TEMPORALITY_PREFERENCE}}
             - name: OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
-              value: explicit_bucket_histogram
+              value: {{METRICS_DEFAULT_HISTOGRAM_AGGREGATION}}
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.0.2
           resources:
@@ -13059,3 +13059,4 @@ spec:
         - name: config-emptydir
           mountPath: /usr/share/opensearch/config/opensearch.yml
           subPath: opensearch.yml
+

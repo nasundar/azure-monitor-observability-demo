@@ -5,7 +5,7 @@
                        "tags":  {
                                     "value":  {
                                                   "Environment":  "Demo",
-                                                  "Project":  "AzMon-Ignite-Demo",
+                                                  "Project":  "AzMon-Observability-Demo",
                                                   "Component":  "Application-Insights"
                                               }
                                 },
@@ -13,7 +13,7 @@
                                         "value":  "southcentralus"
                                     },
                        "applicationInsightsName":  {
-                                                       "value":  "Naga-AzMon-Ignite-Demo-v2-ai"
+                                                       "value":  "demoapp4-ai"
                                                    }
                    }
 }

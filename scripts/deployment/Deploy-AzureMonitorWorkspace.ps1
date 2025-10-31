@@ -1,11 +1,13 @@
-# Azure Monitor Workspace Deployment Script
-# Deploys Azure Monitor workspace for Prometheus metrics
-
-# Note: This script is designed to be dot-sourced by the orchestrator
-# Parameters are passed to the Invoke-AzureMonitorWorkspaceDeployment function
+# Deploy-AzureMonitorWorkspace.ps1
+# Simplified Azure Monitor Workspace deployment using az monitor account create
 
 # Import common functions
-. "$PSScriptRoot\..\core\Common-Functions.ps1"
+$commonFunctionsPath = Join-Path $PSScriptRoot "..\core\Common-Functions.ps1"
+if (Test-Path $commonFunctionsPath) {
+    . $commonFunctionsPath
+} else {
+    throw "Common-Functions.ps1 not found at: $commonFunctionsPath"
+}
 
 # Function to deploy Azure Monitor Workspace
 function Invoke-AzureMonitorWorkspaceDeployment {
@@ -19,102 +21,126 @@ function Invoke-AzureMonitorWorkspaceDeployment {
     $azureMonitorWorkspaceName = "$BaseName-CI-AMW"
     
     # Check if Azure Monitor Workspace already exists
-    Write-Host "Checking if Azure Monitor workspace exists..." -ForegroundColor Gray
-    $amwExists = $false
+    if ($SkipIfExists -and (Test-AzureMonitorWorkspaceExists -WorkspaceName $azureMonitorWorkspaceName -ResourceGroupName $ResourceGroupName)) {
+        Write-Host "Azure Monitor Workspace '$azureMonitorWorkspaceName' already exists and SkipIfExists is enabled." -ForegroundColor Yellow
+        return Get-ExistingAzureMonitorWorkspaceProperties -WorkspaceName $azureMonitorWorkspaceName -ResourceGroupName $ResourceGroupName
+    }    # Deploy Azure Monitor Workspace
+    $amwResult = Deploy-AzureMonitorWorkspace -WorkspaceName $azureMonitorWorkspaceName -Region $Region -ResourceGroupName $ResourceGroupName
     
-    # Temporarily disable strict error handling for resource existence check
-    $previousErrorAction = $ErrorActionPreference
-    $ErrorActionPreference = "SilentlyContinue"
+    if (-not $amwResult) {
+        Write-Host "ERROR: Azure Monitor Workspace deployment failed!" -ForegroundColor Red
+        throw "Azure Monitor Workspace deployment failed"
+    }
+    
+    return $script:azureMonitorWorkspaceOutputs
+}
+
+function Deploy-AzureMonitorWorkspace {
+    param(
+        [string]$WorkspaceName,
+        [string]$Region,
+        [string]$ResourceGroupName
+    )
+    
+    Write-Host "`n=== Deploying Azure Monitor Workspace ===" -ForegroundColor Cyan
+    Write-Host "Workspace Name: $WorkspaceName" -ForegroundColor Gray
+    Write-Host "Region: $Region" -ForegroundColor Gray
+    Write-Host "Resource Group: $ResourceGroupName" -ForegroundColor Gray
     
     try {
-        $checkResult = az monitor account show --name $azureMonitorWorkspaceName --resource-group $ResourceGroupName --output json 2>$null
-        if ($LASTEXITCODE -eq 0 -and $checkResult -and $checkResult -ne "null") {
-            $amwExists = $true
-            Write-Host "Azure Monitor workspace '$azureMonitorWorkspaceName' found" -ForegroundColor Green
-        } else {
-            Write-Host "Azure Monitor workspace '$azureMonitorWorkspaceName' not found (will create)" -ForegroundColor Gray
-            $amwExists = $false
+        Write-Host "`nCreating Azure Monitor Workspace..." -ForegroundColor Yellow
+        
+        # Create Azure Monitor Workspace with az command
+        $createCommand = @(
+            "az", "monitor", "account", "create",
+            "--resource-group", $ResourceGroupName,
+            "--name", $WorkspaceName,
+            "--location", $Region,
+            "--tags", "Project=AzMon-Observability-Demo", "Environment=Demo", "Component=AzureMonitorWorkspace",
+            "--output", "json"
+        )
+        
+        Write-Host "Executing: $($createCommand -join ' ')" -ForegroundColor Gray
+        
+        $result = & $createCommand[0] $createCommand[1..($createCommand.Length-1)]
+        
+        if ($LASTEXITCODE -ne 0) {
+            throw "Azure Monitor Workspace creation failed with exit code: $LASTEXITCODE"
         }
+        
+        # Parse the result to get workspace properties
+        $workspaceDetails = $result | ConvertFrom-Json
+        
+        Write-Host "`nAzure Monitor Workspace created successfully!" -ForegroundColor Green
+        
+        # Create outputs
+        $script:azureMonitorWorkspaceOutputs = @{
+            workspaceId = @{ value = $workspaceDetails.id }
+            workspaceName = @{ value = $workspaceDetails.name }
+            queryEndpoint = @{ value = $workspaceDetails.metrics.prometheusQueryEndpoint }
+        }
+        
+        Write-Host "   Workspace ID: $($script:azureMonitorWorkspaceOutputs.workspaceId.value)" -ForegroundColor Gray
+        Write-Host "   Query Endpoint: $($script:azureMonitorWorkspaceOutputs.queryEndpoint.value)" -ForegroundColor Gray
+        
+        return $true
+        
     } catch {
-        Write-Host "Azure Monitor workspace '$azureMonitorWorkspaceName' not found (will create)" -ForegroundColor Gray
-        $amwExists = $false
-    } finally {
-        # Restore error handling
-        $ErrorActionPreference = $previousErrorAction
-    }
-    
-    if ($SkipIfExists -and $amwExists) {
-        Write-Host "`n=== Azure Monitor Workspace Already Exists - Skipping Deployment ===" -ForegroundColor Green
-        
-        # Get existing workspace properties
-        try {
-            $existingAmw = az monitor account show --name $azureMonitorWorkspaceName --resource-group $ResourceGroupName --output json | ConvertFrom-Json
-            $azureMonitorWorkspaceOutputs = @{
-                workspaceId = @{ value = $existingAmw.id }
-                workspaceName = @{ value = $existingAmw.name }
-                queryEndpoint = @{ value = $existingAmw.metrics.prometheusQueryEndpoint }
-            }
-            Write-Host "Successfully retrieved existing Azure Monitor Workspace properties" -ForegroundColor Green
-            Write-Host "   Workspace ID: $($azureMonitorWorkspaceOutputs.workspaceId.value)" -ForegroundColor Gray
-            return $azureMonitorWorkspaceOutputs
-        } catch {
-            Write-Host "ERROR: Failed to retrieve existing Azure Monitor Workspace properties: $($_.Exception.Message)" -ForegroundColor Red
-            exit 1
-        }
-    }
-    
-    # Manual validation checkpoint
-    Wait-ForManualValidation "Starting Azure Monitor Workspace Deployment" "About to deploy Azure Monitor Workspace for Prometheus metrics."
-    
-    # Create parameters file for Azure Monitor Workspace deployment
-    Write-Host "`n=== Creating Azure Monitor Workspace Parameters File ===" -ForegroundColor Cyan
-    $amwParametersFile = "modules\azuremonitorworkspace.parameters.json"
-    
-    $amwParametersContent = @{
-        '$schema' = 'https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#'
-        'contentVersion' = '1.0.0.0'
-        'parameters' = @{
-            'basename' = @{ 'value' = $BaseName }
-            'region' = @{ 'value' = $Region }
-            'tags' = @{ 
-                'value' = @{
-                    'environment' = 'demo'
-                    'project' = 'azmon-ignite'
-                }
-            }
-        }
-    } | ConvertTo-Json -Depth 4
-    
-    $amwParametersContent | Out-File -FilePath $amwParametersFile -Encoding UTF8
-    Write-Host "Azure Monitor Workspace parameters file updated: $amwParametersFile" -ForegroundColor Green
-    
-    # Deploy Azure Monitor Workspace
-    Write-Host "`n=== Deploying Azure Monitor Workspace ===" -ForegroundColor Cyan
-    $deploymentName = "$BaseName-azuremonitorworkspace-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
-    
-    $deployCommand = "az deployment group create --resource-group '$ResourceGroupName' --name '$deploymentName' --template-file 'modules\azuremonitorworkspace.bicep' --parameters '$amwParametersFile' --output table"
-    Write-Host "Command: $deployCommand" -ForegroundColor Gray
-    
-    $deploymentSucceeded = Invoke-ResilientDeployment $deployCommand $deploymentName "Azure Monitor Workspace" "resourcegroup" $ResourceGroupName
-    
-    if ($deploymentSucceeded) {
-        Write-Host "`nAzure Monitor Workspace deployment completed successfully!" -ForegroundColor Green
-        
-        # Get deployment outputs
-        try {
-            $azureMonitorWorkspaceOutputs = az deployment group show --resource-group $ResourceGroupName --name $deploymentName --query "properties.outputs" --output json | ConvertFrom-Json
-            Write-Host "Azure Monitor Workspace deployment outputs retrieved successfully" -ForegroundColor Green
-            Write-Host "   Workspace ID: $($azureMonitorWorkspaceOutputs.workspaceId.value)" -ForegroundColor Gray
-            
-            Wait-ForManualValidation "Azure Monitor Workspace Deployed" "Verify Azure Monitor Workspace in the portal."
-            return $azureMonitorWorkspaceOutputs
-        } catch {
-            Write-Host "ERROR: Failed to retrieve Azure Monitor Workspace deployment outputs: $($_.Exception.Message)" -ForegroundColor Red
-            exit 1
-        }
-    } else {
-        Write-Host "ERROR: Azure Monitor Workspace deployment failed!" -ForegroundColor Red
-        exit 1
+        Write-Host "ERROR: Failed to create Azure Monitor Workspace: $($_.Exception.Message)" -ForegroundColor Red
+        return $false
     }
 }
 
+function Test-AzureMonitorWorkspaceExists {
+    param(
+        [string]$WorkspaceName,
+        [string]$ResourceGroupName
+    )
+    
+    try {
+        # Check if Azure Monitor Workspace exists
+        $checkResult = az monitor account show --name $WorkspaceName --resource-group $ResourceGroupName --query "name" --output tsv 2>$null
+        
+        if ($LASTEXITCODE -eq 0 -and $checkResult -and $checkResult.Trim() -ne "") {
+            Write-Host "Azure Monitor Workspace '$WorkspaceName' found in resource group '$ResourceGroupName'" -ForegroundColor Green
+            return $true
+        } else {
+            Write-Host "Azure Monitor Workspace '$WorkspaceName' not found in resource group '$ResourceGroupName'" -ForegroundColor Gray
+            return $false
+        }
+        
+    } catch {
+        return $false
+    }
+}
+
+function Get-ExistingAzureMonitorWorkspaceProperties {
+    param(
+        [string]$WorkspaceName,
+        [string]$ResourceGroupName
+    )
+    
+    Write-Host "Retrieving existing Azure Monitor Workspace properties..." -ForegroundColor Cyan
+    
+    try {
+        # Get existing workspace details
+        $existingWorkspace = az monitor account show --name $WorkspaceName --resource-group $ResourceGroupName --output json | ConvertFrom-Json
+        
+        # Create outputs
+        $script:azureMonitorWorkspaceOutputs = @{
+            workspaceId = @{ value = $existingWorkspace.id }
+            workspaceName = @{ value = $existingWorkspace.name }
+            queryEndpoint = @{ value = $existingWorkspace.metrics.prometheusQueryEndpoint }
+        }
+        
+        Write-Host "Successfully retrieved existing Azure Monitor Workspace properties" -ForegroundColor Green
+        Write-Host "   Workspace ID: $($script:azureMonitorWorkspaceOutputs.workspaceId.value)" -ForegroundColor Gray
+        Write-Host "   Query Endpoint: $($script:azureMonitorWorkspaceOutputs.queryEndpoint.value)" -ForegroundColor Gray
+        
+        return $script:azureMonitorWorkspaceOutputs
+        
+    } catch {
+        Write-Host "ERROR: Failed to retrieve existing Azure Monitor Workspace properties: $($_.Exception.Message)" -ForegroundColor Red
+        throw "Failed to retrieve Azure Monitor Workspace properties"
+    }
+}
