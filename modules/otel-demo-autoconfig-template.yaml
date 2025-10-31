@@ -11584,6 +11584,8 @@ spec:
       opentelemetry.io/name: ad
   template:
     metadata:
+      annotations:
+        instrumentation.opentelemetry.io/inject-java: true
       labels:
         
         opentelemetry.io/name: ad
@@ -11594,8 +11596,8 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: ad
-          image: 'ghcr.io/open-telemetry/demo:2.0.2-ad'
-          imagePullPolicy: IfNotPresent
+          image: 'appmonitoring.azurecr.io/demo-ad:1.0.0'
+          imagePullPolicy: Always
           ports:
             
             - containerPort: 8080
@@ -11660,8 +11662,8 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: cart
-          image: 'ghcr.io/open-telemetry/demo:2.0.2-cart'
-          imagePullPolicy: IfNotPresent
+          image: 'appmonitoring.azurecr.io/demo-cart:1.0.0'
+          imagePullPolicy: Always
           ports:
             
             - containerPort: 8080
@@ -11736,8 +11738,8 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: checkout
-          image: 'ghcr.io/open-telemetry/demo:2.0.2-checkout'
-          imagePullPolicy: IfNotPresent
+          image: 'appmonitoring.azurecr.io/demo-checkout:1.0.0'
+          imagePullPolicy: Always
           ports:
             
             - containerPort: 8080
@@ -11811,6 +11813,8 @@ spec:
       opentelemetry.io/name: currency
   template:
     metadata:
+      annotations:
+        instrumentation.opentelemetry.io/inject-configuration: false
       labels:
         
         opentelemetry.io/name: currency
@@ -11841,6 +11845,8 @@ spec:
               value: {{METRICS_DEFAULT_HISTOGRAM_AGGREGATION}}
             - name: CURRENCY_PORT
               value: "8080"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://$(OTEL_COLLECTOR_NAME):4317
             - name: VERSION
               value: '2.0.2'
             - name: OTEL_RESOURCE_ATTRIBUTES
@@ -11873,6 +11879,8 @@ spec:
       opentelemetry.io/name: email
   template:
     metadata:
+      annotations:
+        instrumentation.opentelemetry.io/inject-configuration: false
       labels:
         
         opentelemetry.io/name: email
@@ -12058,6 +12066,8 @@ spec:
       opentelemetry.io/name: fraud-detection
   template:
     metadata:
+      annotations:
+        instrumentation.opentelemetry.io/inject-java: true
       labels:
         
         opentelemetry.io/name: fraud-detection
@@ -12068,8 +12078,8 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: fraud-detection
-          image: 'ghcr.io/open-telemetry/demo:2.0.2-fraud-detection'
-          imagePullPolicy: IfNotPresent
+          image: 'appmonitoring.azurecr.io/demo-fraud-detection:1.0.0'
+          imagePullPolicy: Always
           env:
             - name: OTEL_SERVICE_NAME
               valueFrom:
@@ -12125,6 +12135,8 @@ spec:
       opentelemetry.io/name: frontend
   template:
     metadata:
+      annotations:
+        instrumentation.opentelemetry.io/inject-nodejs: true
       labels:
         
         opentelemetry.io/name: frontend
@@ -12135,8 +12147,8 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: frontend
-          image: 'ghcr.io/open-telemetry/demo:2.0.2-frontend'
-          imagePullPolicy: IfNotPresent
+          image: 'appmonitoring.azurecr.io/demo-frontend:1.0.0'
+          imagePullPolicy: Always
           ports:
             
             - containerPort: 8080
@@ -12375,6 +12387,8 @@ spec:
       opentelemetry.io/name: kafka
   template:
     metadata:
+      annotations:
+        instrumentation.opentelemetry.io/inject-java: true
       labels:
         
         opentelemetry.io/name: kafka
@@ -12385,8 +12399,8 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: kafka
-          image: 'ghcr.io/open-telemetry/demo:2.0.2-kafka'
-          imagePullPolicy: IfNotPresent
+          image: 'appmonitoring.azurecr.io/demo-kafka:1.0.0'
+          imagePullPolicy: Always
           ports:
             
             - containerPort: 9092
@@ -12453,8 +12467,8 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: load-generator
-          image: 'ghcr.io/open-telemetry/demo:2.0.2-load-generator'
-          imagePullPolicy: IfNotPresent
+          image: 'appmonitoring.azurecr.io/demo-load-generator:1.0.0'
+          imagePullPolicy: Always
           ports:
             
             - containerPort: 8089
@@ -12523,6 +12537,8 @@ spec:
       opentelemetry.io/name: payment
   template:
     metadata:
+      annotations:
+        instrumentation.opentelemetry.io/inject-nodejs: true
       labels:
         
         opentelemetry.io/name: payment
@@ -12533,8 +12549,8 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: payment
-          image: 'ghcr.io/open-telemetry/demo:2.0.2-payment'
-          imagePullPolicy: IfNotPresent
+          image: 'appmonitoring.azurecr.io/demo-payment:1.0.0'
+          imagePullPolicy: Always
           ports:
             
             - containerPort: 8080
@@ -12601,8 +12617,8 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: product-catalog
-          image: 'ghcr.io/open-telemetry/demo:2.0.2-product-catalog'
-          imagePullPolicy: IfNotPresent
+          image: 'appmonitoring.azurecr.io/demo-product-catalog:1.0.0'
+          imagePullPolicy: Always
           ports:
             
             - containerPort: 8080
@@ -12662,6 +12678,8 @@ spec:
       opentelemetry.io/name: quote
   template:
     metadata:
+      annotations:
+        instrumentation.opentelemetry.io/inject-configuration: false
       labels:
         
         opentelemetry.io/name: quote
@@ -12694,6 +12712,8 @@ spec:
               value: "8080"
             - name: OTEL_PHP_AUTOLOAD_ENABLED
               value: "true"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://$(OTEL_COLLECTOR_NAME):4318
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.0.2
           resources:
@@ -12738,8 +12758,8 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: recommendation
-          image: 'ghcr.io/open-telemetry/demo:2.0.2-recommendation'
-          imagePullPolicy: IfNotPresent
+          image: 'appmonitoring.azurecr.io/demo-recommendation:1.0.0'
+          imagePullPolicy: Always
           ports:
             
             - containerPort: 8080
@@ -12798,6 +12818,8 @@ spec:
       opentelemetry.io/name: shipping
   template:
     metadata:
+      annotations:
+        instrumentation.opentelemetry.io/inject-configuration: false
       labels:
         
         opentelemetry.io/name: shipping
@@ -12830,6 +12852,8 @@ spec:
               value: "8080"
             - name: QUOTE_ADDR
               value: http://quote:8080
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://$(OTEL_COLLECTOR_NAME):4317
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.0.2
           resources:
