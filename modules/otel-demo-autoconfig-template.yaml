@@ -12464,7 +12464,7 @@ spec:
   template:
     metadata:
       annotations:
-        instrumentation.opentelemetry.io/private-preview-inject-python: true
+        instrumentation.opentelemetry.io/inject-configuration: true
       labels:
         
         opentelemetry.io/name: load-generator
