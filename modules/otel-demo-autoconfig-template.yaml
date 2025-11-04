@@ -11319,6 +11319,7 @@ spec:
         checksum/config: a89266db0e62ae4711e3cef2ea43e19dac4d19232eb4bb06b05882a36f128110
         opentelemetry_community_demo: "true"
         prometheus.io/scrape: "true"
+        instrumentation.opentelemetry.io/inject-configuration: 'false'
       labels:
         app.kubernetes.io/name: opentelemetry-collector
         app.kubernetes.io/instance: opentelemetry-demo
@@ -12147,7 +12148,7 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: frontend
-          image: 'appmonitoring.azurecr.io/demo-frontend:1.0.0'
+          image: 'ghcr.io/open-telemetry/demo:2.1.3-frontend'
           imagePullPolicy: Always
           ports:
             
@@ -12162,13 +12163,13 @@ spec:
             - name: OTEL_COLLECTOR_NAME
               value: otel-collector
             - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-              value: {{METRICS_TEMPORALITY_PREFERENCE}}
-            - name: OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
-              value: {{METRICS_DEFAULT_HISTOGRAM_AGGREGATION}}
+              value: cumulative
             - name: FRONTEND_PORT
-              value: "8080"
+              value: '8080'
+            - name: PORT
+              value: $(FRONTEND_PORT)
             - name: FRONTEND_ADDR
-              value: :8080
+              value: ':8080'
             - name: AD_ADDR
               value: ad:8080
             - name: CART_ADDR
@@ -12182,17 +12183,24 @@ spec:
             - name: RECOMMENDATION_ADDR
               value: recommendation:8080
             - name: SHIPPING_ADDR
-              value: shipping:8080
+              value: http://shipping:8080
             - name: FLAGD_HOST
               value: flagd
             - name: FLAGD_PORT
-              value: "8013"
+              value: '8013'
+            - name: ENV_PLATFORM
+              value: kubernetes
             - name: OTEL_COLLECTOR_HOST
               value: $(OTEL_COLLECTOR_NAME)
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://$(OTEL_COLLECTOR_NAME):4317
             - name: WEB_OTEL_SERVICE_NAME
               value: frontend-web
+            - name: PUBLIC_OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+              value: http://localhost:8080/otlp-http/v1/traces
             - name: OTEL_RESOURCE_ATTRIBUTES
-              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.0.2
+              value: >-
+                service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.1.3
           resources:
             limits:
               memory: 250Mi
@@ -12225,6 +12233,8 @@ spec:
       opentelemetry.io/name: frontend-proxy
   template:
     metadata:
+      annotations:
+        instrumentation.opentelemetry.io/inject-configuration: false
       labels:
         
         opentelemetry.io/name: frontend-proxy
