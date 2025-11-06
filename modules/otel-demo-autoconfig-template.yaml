@@ -11597,7 +11597,7 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: ad
-          image: 'appmonitoring.azurecr.io/demo-ad:1.0.0'
+          image: 'ghcr.io/tokaplan/demo-ad:1.0.0'
           imagePullPolicy: Always
           ports:
             
@@ -11663,7 +11663,7 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: cart
-          image: 'appmonitoring.azurecr.io/demo-cart:1.0.0'
+          image: 'ghcr.io/tokaplan/demo-cart:1.0.0'
           imagePullPolicy: Always
           ports:
             
@@ -11739,7 +11739,7 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: checkout
-          image: 'appmonitoring.azurecr.io/demo-checkout:1.0.0'
+          image: 'ghcr.io/tokaplan/demo-checkout:1.0.0'
           imagePullPolicy: Always
           ports:
             
@@ -12079,7 +12079,7 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: fraud-detection
-          image: 'appmonitoring.azurecr.io/demo-fraud-detection:1.0.0'
+          image: 'ghcr.io/tokaplan/demo-fraud-detection:1.0.0'
           imagePullPolicy: Always
           env:
             - name: OTEL_SERVICE_NAME
@@ -12409,7 +12409,7 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: kafka
-          image: 'appmonitoring.azurecr.io/demo-kafka:1.0.0'
+          image: 'ghcr.io/tokaplan/demo-kafka:1.0.0'
           imagePullPolicy: Always
           ports:
             
@@ -12485,7 +12485,7 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: load-generator
-          image: 'appmonitoring.azurecr.io/demo-load-generator:1.0.0'
+          image: 'ghcr.io/tokaplan/demo-load-generator:1.0.0'
           imagePullPolicy: Always
           ports:
             
@@ -12567,7 +12567,7 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: payment
-          image: 'appmonitoring.azurecr.io/demo-payment:1.0.0'
+          image: 'ghcr.io/tokaplan/demo-payment:1.0.0'
           imagePullPolicy: Always
           ports:
             
@@ -12635,7 +12635,7 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: product-catalog
-          image: 'appmonitoring.azurecr.io/demo-product-catalog:1.0.0'
+          image: 'ghcr.io/tokaplan/demo-product-catalog:1.0.0'
           imagePullPolicy: Always
           ports:
             
@@ -12778,7 +12778,7 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: recommendation
-          image: 'appmonitoring.azurecr.io/demo-recommendation:1.0.0'
+          image: 'ghcr.io/tokaplan/demo-recommendation:1.0.0'
           imagePullPolicy: Always
           ports:
             
