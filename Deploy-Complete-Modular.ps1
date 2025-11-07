@@ -41,7 +41,10 @@ param(
     
     [Parameter(Mandatory = $false, HelpMessage = "OpenTelemetry instrumentation type")]
     [ValidateSet("otelcollector", "autoconfiguration")]
-    [string]$InstrumentationType = "autoconfiguration"
+    [string]$InstrumentationType = "autoconfiguration",
+    
+    [Parameter(Mandatory = $false, HelpMessage = "Existing Grafana resource ID to reuse (optional)")]
+    [string]$ExistingGrafanaResourceId = ""
 )
 
 # Import core modules
@@ -116,6 +119,9 @@ function Start-ModularDeployment {
     Write-Host "Wait For Features: $WaitForFeatures" -ForegroundColor Yellow
     Write-Host "Manual Validation: $ManualValidation" -ForegroundColor Yellow
     Write-Host "Instrumentation Type: $InstrumentationType" -ForegroundColor Yellow
+    if (-not [string]::IsNullOrEmpty($ExistingGrafanaResourceId)) {
+        Write-Host "Existing Grafana Resource ID: $ExistingGrafanaResourceId" -ForegroundColor Yellow
+    }
     
     try {
         $resourceGroupName = "$BaseName-rg"
@@ -184,7 +190,7 @@ function Start-ModularDeployment {
         Write-Host "`n[STEP 2E] GRAFANA DEPLOYMENT" -ForegroundColor Magenta
         Write-Host "==============================" -ForegroundColor Magenta
         . "$deploymentModulesPath\Deploy-Grafana.ps1"
-        $grafanaResult = Invoke-GrafanaDeployment -ResourceGroupName $resourceGroupName -Region $Region -BaseName $BaseName -SkipIfExists:$SkipIfExists -AzureMonitorWorkspaceOutputs $script:azureMonitorWorkspaceOutputs -AppInsightsOutputs $script:appInsightsOutputs
+        $grafanaResult = Invoke-GrafanaDeployment -ResourceGroupName $resourceGroupName -Region $Region -BaseName $BaseName -SkipIfExists:$SkipIfExists -AzureMonitorWorkspaceOutputs $script:azureMonitorWorkspaceOutputs -AppInsightsOutputs $script:appInsightsOutputs -ExistingGrafanaResourceId $ExistingGrafanaResourceId
         $script:grafanaOutputs = ConvertTo-Hashtable $grafanaResult
         Write-Host " Grafana deployed successfully." -ForegroundColor Green
         

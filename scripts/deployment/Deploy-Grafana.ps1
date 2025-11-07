@@ -18,8 +18,30 @@ function Invoke-GrafanaDeployment {
         [switch]$SkipIfExists,
         [hashtable]$AzureMonitorWorkspaceOutputs = @{},
         [hashtable]$AppInsightsOutputs = @{},
-        [string]$AksSystemAssignedPrincipalId = ""
+        [string]$AksSystemAssignedPrincipalId = "",
+        [string]$ExistingGrafanaResourceId = ""
     )
+    
+    # Check if we should reuse an existing Grafana instance
+    if (-not [string]::IsNullOrEmpty($ExistingGrafanaResourceId)) {
+        Write-Host "Using existing Grafana instance: $ExistingGrafanaResourceId" -ForegroundColor Cyan
+        
+        # Parse the resource ID to get Grafana name and resource group
+        $resourceIdParts = $ExistingGrafanaResourceId -split '/'
+        if ($resourceIdParts.Length -ge 9) {
+            $existingGrafanaRG = $resourceIdParts[4]  # Resource group name
+            $existingGrafanaName = $resourceIdParts[8]  # Grafana name
+            
+            Write-Host "Grafana Name: $existingGrafanaName" -ForegroundColor Gray
+            Write-Host "Grafana Resource Group: $existingGrafanaRG" -ForegroundColor Gray
+            
+            # Configure existing Grafana with Azure Monitor Workspaces and permissions
+            return Set-ExistingGrafanaConfiguration -GrafanaName $existingGrafanaName -GrafanaResourceGroup $existingGrafanaRG -ResourceGroupName $ResourceGroupName -AzureMonitorWorkspaceOutputs $AzureMonitorWorkspaceOutputs -AppInsightsOutputs $AppInsightsOutputs
+        } else {
+            Write-Host "ERROR: Invalid Grafana resource ID format: $ExistingGrafanaResourceId" -ForegroundColor Red
+            throw "Invalid Grafana resource ID format"
+        }
+    }
     
     $grafanaName = "$BaseName-grafana"
     
@@ -47,6 +69,260 @@ function Invoke-GrafanaDeployment {
     }
     
     return $script:grafanaOutputs
+}
+
+# Helper function to create consistent Grafana outputs
+function New-GrafanaOutputs {
+    param(
+        [string]$GrafanaName,
+        [string]$GrafanaResourceGroup,
+        [string]$GrafanaUrl
+    )
+    
+    return @{
+        grafanaName = @{ value = $GrafanaName }
+        grafanaResourceGroup = @{ value = $GrafanaResourceGroup }
+        grafanaUrl = @{ value = $GrafanaUrl }
+        endpoint = @{ value = $GrafanaUrl }
+    }
+}
+
+# Helper function to get workspaces that need to be integrated
+function Get-WorkspacesToIntegrate {
+    param(
+        [hashtable]$AzureMonitorWorkspaceOutputs,
+        [hashtable]$AppInsightsOutputs
+    )
+    
+    $workspaces = @()
+    
+    # Add Container Insights AMW if available (uses azureMonitorWorkspaceId property)
+    if ($AzureMonitorWorkspaceOutputs.azureMonitorWorkspaceId -and $AzureMonitorWorkspaceOutputs.azureMonitorWorkspaceId.value) {
+        $workspaces += @{
+            Name = "Container Insights AMW"
+            ResourceId = $AzureMonitorWorkspaceOutputs.azureMonitorWorkspaceId.value
+        }
+    }
+    
+    # Add Application Insights AMW if available and different from Container Insights AMW
+    if ($AppInsightsOutputs.azureMonitorWorkspaceId -and $AppInsightsOutputs.azureMonitorWorkspaceId.value) {
+        $appInsightsAMW = $AppInsightsOutputs.azureMonitorWorkspaceId.value
+        $containerInsightsAMW = if ($AzureMonitorWorkspaceOutputs.azureMonitorWorkspaceId) { $AzureMonitorWorkspaceOutputs.azureMonitorWorkspaceId.value } else { "" }
+        
+        if ($appInsightsAMW -ne $containerInsightsAMW) {
+            $workspaces += @{
+                Name = "Application Insights AMW"
+                ResourceId = $appInsightsAMW
+            }
+        }
+    }
+    
+    return $workspaces
+}
+
+# Helper function to set Grafana permissions on resource groups
+function Set-GrafanaPermissions {
+    param(
+        [string]$GrafanaManagedIdentityId,
+        [array]$ResourceGroups
+    )
+    
+    foreach ($rgName in $ResourceGroups) {
+        Write-Host "`nAssigning permissions to resource group: $rgName" -ForegroundColor Yellow
+        
+        # Assign Monitoring Reader role for Grafana to read Azure Monitor data
+        Write-Host "Assigning 'Monitoring Reader' role..." -ForegroundColor Gray
+        az role assignment create --assignee $GrafanaManagedIdentityId --role "Monitoring Reader" --scope "/subscriptions/$((az account show --query id -o tsv))/resourceGroups/$rgName" --output none 2>$null
+        
+        # Assign Grafana Admin role for dashboard management
+        Write-Host "Assigning 'Grafana Admin' role..." -ForegroundColor Gray
+        az role assignment create --assignee $GrafanaManagedIdentityId --role "Grafana Admin" --scope "/subscriptions/$((az account show --query id -o tsv))/resourceGroups/$rgName" --output none 2>$null
+        
+        Write-Host "Permissions assigned to $rgName" -ForegroundColor Green
+    }
+}
+
+# Helper function to check if Azure Monitor Workspace is already integrated
+function Test-AzureMonitorWorkspaceIntegration {
+    param(
+        [string]$GrafanaName,
+        [string]$GrafanaResourceGroup,
+        [string]$MonitorName,
+        [string]$MonitorResourceGroup
+    )
+    
+    try {
+        Write-Host "   Debug: Checking integrations for Grafana: $GrafanaName in RG: $GrafanaResourceGroup" -ForegroundColor DarkGray
+        $integrationJson = az grafana integrations monitor list --name $GrafanaName --resource-group $GrafanaResourceGroup --output json 2>$null
+        
+        if ([string]::IsNullOrEmpty($integrationJson)) {
+            Write-Host "   Debug: No existing integrations found" -ForegroundColor DarkGray
+            return $false
+        }
+        
+        $existingIntegrations = $integrationJson | ConvertFrom-Json
+        Write-Host "   Debug: Found $($existingIntegrations.Count) existing integration(s)" -ForegroundColor DarkGray
+        
+        if ($existingIntegrations -and $existingIntegrations.Count -gt 0) {
+            foreach ($integration in $existingIntegrations) {
+                Write-Host "   Debug: Checking integration - Workspace: $($integration.azureMonitorWorkspace.workspaceName), RG: $($integration.azureMonitorWorkspace.resourceGroup)" -ForegroundColor DarkGray
+                
+                if ($integration.azureMonitorWorkspace.workspaceName -eq $MonitorName -and 
+                    $integration.azureMonitorWorkspace.resourceGroup -eq $MonitorResourceGroup) {
+                    Write-Host "   Debug: Found matching integration!" -ForegroundColor DarkGray
+                    return $true
+                }
+            }
+        }
+        
+        Write-Host "   Debug: No matching integration found" -ForegroundColor DarkGray
+        return $false
+    } catch {
+        Write-Host "   Debug: Error checking integrations: $($_.Exception.Message)" -ForegroundColor DarkGray
+        # If we can't check, assume it's not integrated and let the add command handle it
+        return $false
+    }
+}
+
+# Helper function to configure Azure Monitor Workspace integrations
+function Set-AzureMonitorWorkspaceIntegrations {
+    param(
+        [string]$GrafanaName,
+        [string]$GrafanaResourceGroup,
+        [array]$WorkspacesToIntegrate
+    )
+    
+    if ($WorkspacesToIntegrate.Count -eq 0) {
+        Write-Host "No Azure Monitor Workspaces to integrate" -ForegroundColor Gray
+        return
+    }
+    
+    Write-Host "`nConfiguring Azure Monitor Workspace integrations..." -ForegroundColor Yellow
+    Write-Host "Found $($WorkspacesToIntegrate.Count) workspace(s) to integrate" -ForegroundColor Gray
+    
+    for ($i = 0; $i -lt $WorkspacesToIntegrate.Count; $i++) {
+        $workspace = $WorkspacesToIntegrate[$i]
+        $workspaceName = $workspace.Name
+        $workspaceResourceId = $workspace.ResourceId
+        
+        Write-Host "`nConfiguring integration for: $workspaceName ($($i + 1)/$($WorkspacesToIntegrate.Count))" -ForegroundColor Cyan
+        Write-Host "   Workspace ID: $workspaceResourceId" -ForegroundColor Gray
+        
+        # Add delay between integrations to prevent conflicts
+        if ($i -gt 0) {
+            Write-Host "   Waiting for Grafana to be ready for next integration..." -ForegroundColor Gray
+            $ready = Wait-ForGrafanaReady -GrafanaName $GrafanaName -GrafanaResourceGroup $GrafanaResourceGroup
+            if (-not $ready) {
+                Write-Host "   Skipping $workspaceName integration due to Grafana not being ready" -ForegroundColor Yellow
+                continue
+            }
+        }
+        
+        try {
+            # Parse the Azure Monitor Workspace resource ID to get name and resource group
+            $resourceIdParts = $workspaceResourceId -split '/'
+            
+            if ($resourceIdParts.Length -ge 9) {
+                $monitorResourceGroup = $resourceIdParts[4]
+                $monitorName = $resourceIdParts[8]
+                
+                Write-Host "   Monitor Name: $monitorName" -ForegroundColor Gray
+                Write-Host "   Monitor Resource Group: $monitorResourceGroup" -ForegroundColor Gray
+                
+                # Check if this workspace is already integrated
+                Write-Host "   Checking if workspace is already integrated..." -ForegroundColor Gray
+                $isAlreadyIntegrated = Test-AzureMonitorWorkspaceIntegration -GrafanaName $GrafanaName -GrafanaResourceGroup $GrafanaResourceGroup -MonitorName $monitorName -MonitorResourceGroup $monitorResourceGroup
+                
+                if ($isAlreadyIntegrated) {
+                    Write-Host "   Workspace is already integrated, skipping" -ForegroundColor Green
+                    continue
+                }
+                
+                # Add Azure Monitor Workspace integration
+                $integrationCommand = @(
+                    "az", "grafana", "integrations", "monitor", "add",
+                    "--name", $GrafanaName,
+                    "--resource-group", $GrafanaResourceGroup,
+                    "--monitor-name", $monitorName,
+                    "--monitor-resource-group", $monitorResourceGroup,
+                    "--output", "none"
+                )
+                
+                Write-Host "   Executing: $($integrationCommand -join ' ')" -ForegroundColor Gray
+                
+                # Retry the integration command up to 3 times if it fails due to resource state
+                $maxRetries = 3
+                $success = $false
+                
+                for ($retry = 1; $retry -le $maxRetries; $retry++) {
+                    $output = & $integrationCommand[0] $integrationCommand[1..($integrationCommand.Length-1)] 2>&1
+                    
+                    if ($LASTEXITCODE -eq 0) {
+                        Write-Host "   Integration configured for $workspaceName" -ForegroundColor Green
+                        $success = $true
+                        # Add a small delay after successful integration to prevent conflicts
+                        if ($i -lt ($WorkspacesToIntegrate.Count - 1)) {
+                            Start-Sleep -Seconds 10
+                        }
+                        break
+                    } else {
+                        # Check if the error is because the workspace is already linked
+                        $errorMessage = $output -join " "
+                        if ($errorMessage -match "already linked" -or $errorMessage -match "already integrated") {
+                            Write-Host "   Workspace is already integrated (detected from error message)" -ForegroundColor Green
+                            $success = $true
+                            break
+                        }
+                        
+                        if ($retry -lt $maxRetries) {
+                            Write-Host "   Integration attempt $retry failed, waiting 30 seconds before retry..." -ForegroundColor Yellow
+                            Start-Sleep -Seconds 30
+                        } else {
+                            Write-Host "   Integration failed after $maxRetries attempts for $workspaceName" -ForegroundColor Yellow
+                        }
+                    }
+                }
+            } else {
+                Write-Host "   Warning: Invalid workspace resource ID format: $workspaceResourceId" -ForegroundColor Yellow
+            }
+        } catch {
+            Write-Host "   Warning: Could not configure integration for $workspaceName`: $($_.Exception.Message)" -ForegroundColor Yellow
+        }
+    }
+}
+
+# Helper function to wait for Grafana to be ready for operations
+function Wait-ForGrafanaReady {
+    param(
+        [string]$GrafanaName,
+        [string]$GrafanaResourceGroup,
+        [int]$MaxWaitMinutes = 5
+    )
+    
+    $maxWaitSeconds = $MaxWaitMinutes * 60
+    $waitSeconds = 0
+    $checkInterval = 30
+    
+    Write-Host "   Waiting for Grafana to be ready (max $MaxWaitMinutes minutes)..." -ForegroundColor Gray
+    
+    while ($waitSeconds -lt $maxWaitSeconds) {
+        try {
+            $grafana = az grafana show --name $GrafanaName --resource-group $GrafanaResourceGroup --output json | ConvertFrom-Json
+            if ($grafana -and $grafana.provisioningState -eq "Succeeded") {
+                Write-Host "   Grafana is ready" -ForegroundColor Green
+                return $true
+            }
+        } catch {
+            # Continue waiting if there's an error checking status
+        }
+        
+        Start-Sleep -Seconds $checkInterval
+        $waitSeconds += $checkInterval
+        Write-Host "   Still waiting... ($waitSeconds/$maxWaitSeconds seconds)" -ForegroundColor Gray
+    }
+    
+    Write-Host "   Grafana readiness check timed out after $MaxWaitMinutes minutes" -ForegroundColor Yellow
+    return $false
 }
 
 function Deploy-AzureManagedGrafana {
@@ -90,92 +366,29 @@ function Deploy-AzureManagedGrafana {
         
         Write-Host "`nAzure Managed Grafana created successfully!" -ForegroundColor Green
         
-        # Configure Azure Monitor Workspace integrations after creation if available
-        $workspacesToIntegrate = @()
+        # Get Grafana managed identity for permissions
+        $grafanaManagedIdentityId = $grafanaDetails.identity.principalId
+        Write-Host "Grafana Managed Identity ID: $grafanaManagedIdentityId" -ForegroundColor Gray
         
-        # Add Container Insights AMW (from Azure Monitor Workspace deployment)
-        if ($AzureMonitorWorkspaceOutputs -and $AzureMonitorWorkspaceOutputs.workspaceId -and $AzureMonitorWorkspaceOutputs.workspaceId.value) {
-            $workspacesToIntegrate += @{
-                Name = "Container Insights AMW"
-                ResourceId = $AzureMonitorWorkspaceOutputs.workspaceId.value
-            }
-        }
+        # Set up permissions
+        $resourceGroups = @($ResourceGroupName)
+        Set-GrafanaPermissions -GrafanaManagedIdentityId $grafanaManagedIdentityId -ResourceGroups $resourceGroups
         
-        # Add Application Insights AMW (from Application Insights deployment)
-        if ($AppInsightsOutputs -and $AppInsightsOutputs.azureMonitorWorkspaceId -and $AppInsightsOutputs.azureMonitorWorkspaceId.value) {
-            $workspacesToIntegrate += @{
-                Name = "Application Insights AMW"
-                ResourceId = $AppInsightsOutputs.azureMonitorWorkspaceId.value
-            }
-        }
+        # Get workspaces to integrate
+        $workspacesToIntegrate = Get-WorkspacesToIntegrate -AzureMonitorWorkspaceOutputs $AzureMonitorWorkspaceOutputs -AppInsightsOutputs $AppInsightsOutputs
         
-        if ($workspacesToIntegrate.Count -gt 0) {
-            Write-Host "`nConfiguring Azure Monitor Workspace integrations..." -ForegroundColor Yellow
-            Write-Host "Found $($workspacesToIntegrate.Count) workspace(s) to integrate" -ForegroundColor Gray
-            
-            foreach ($workspace in $workspacesToIntegrate) {
-                $workspaceName = $workspace.Name
-                $workspaceResourceId = $workspace.ResourceId
-                
-                Write-Host "`nConfiguring integration for: $workspaceName" -ForegroundColor Yellow
-                Write-Host "   Workspace ID: $workspaceResourceId" -ForegroundColor Gray
-                
-                try {
-                    # Parse the Azure Monitor Workspace resource ID to get name and resource group
-                    # Format: /subscriptions/{sub}/resourcegroups/{rg}/providers/microsoft.monitor/accounts/{name}
-                    $resourceIdParts = $workspaceResourceId -split '/'
-                    
-                    if ($resourceIdParts.Length -ge 9) {
-                        $monitorResourceGroup = $resourceIdParts[4]  # Resource group name
-                        $monitorName = $resourceIdParts[8]           # Monitor workspace name
-                        
-                        Write-Host "   Parsed details:" -ForegroundColor Gray
-                        Write-Host "     Monitor Name: $monitorName" -ForegroundColor Gray
-                        Write-Host "     Monitor Resource Group: $monitorResourceGroup" -ForegroundColor Gray
-                        
-                        # Add Azure Monitor integration using the correct CLI command
-                        $integrationCommand = @(
-                            "az", "grafana", "integrations", "monitor", "add",
-                            "--name", $GrafanaName,
-                            "--resource-group", $ResourceGroupName,
-                            "--monitor-name", $monitorName,
-                            "--monitor-resource-group-name", $monitorResourceGroup
-                        )
-                        
-                        Write-Host "   Executing: $($integrationCommand -join ' ')" -ForegroundColor Gray
-                        $null = & $integrationCommand[0] $integrationCommand[1..($integrationCommand.Length-1)]
-                        
-                        if ($LASTEXITCODE -eq 0) {
-                            Write-Host "    $workspaceName integration configured successfully" -ForegroundColor Green
-                        } else {
-                            Write-Host "   Warning: $workspaceName integration failed, but continuing deployment" -ForegroundColor Yellow
-                            Write-Host "   You can manually configure the integration later using:" -ForegroundColor Gray
-                            Write-Host "   az grafana integrations monitor add --name $GrafanaName --resource-group $ResourceGroupName --monitor-name $monitorName --monitor-resource-group-name $monitorResourceGroup" -ForegroundColor Gray
-                        }
-                    } else {
-                        Write-Host "   Warning: Could not parse Azure Monitor Workspace resource ID: $workspaceResourceId" -ForegroundColor Yellow
-                        Write-Host "   You can manually configure the integration using the Grafana UI" -ForegroundColor Gray
-                    }
-                } catch {
-                    Write-Host "   Warning: Could not automatically configure $workspaceName integration: $($_.Exception.Message)" -ForegroundColor Yellow
-                    Write-Host "   You can manually configure the integration using the Grafana UI or Azure CLI" -ForegroundColor Gray
-                }
-            }
-        } else {
-            Write-Host "`nNo Azure Monitor Workspaces found for integration" -ForegroundColor Yellow
-        }
+        # Configure Azure Monitor Workspace integrations
+        Set-AzureMonitorWorkspaceIntegrations -GrafanaName $GrafanaName -GrafanaResourceGroup $ResourceGroupName -WorkspacesToIntegrate $workspacesToIntegrate
         
-        # Create outputs
-        $script:grafanaOutputs = @{
-            grafanaName = @{ value = $grafanaDetails.name }
-            grafanaId = @{ value = $grafanaDetails.id }
-            grafanaUrl = @{ value = "https://$($grafanaDetails.name).grafana.azure.com" }
-            endpoint = @{ value = "https://$($grafanaDetails.name).grafana.azure.com" }
-        }
+        # Return outputs using helper function
+        $grafanaUrl = "https://$($grafanaDetails.properties.endpoint)"
+        $script:grafanaOutputs = New-GrafanaOutputs -GrafanaName $GrafanaName -GrafanaResourceGroup $ResourceGroupName -GrafanaUrl $grafanaUrl
+        # Return outputs using helper function
+        $grafanaUrl = "https://$($grafanaDetails.properties.endpoint)"
+        $script:grafanaOutputs = New-GrafanaOutputs -GrafanaName $GrafanaName -GrafanaResourceGroup $ResourceGroupName -GrafanaUrl $grafanaUrl
         
         Write-Host "   Grafana Name: $($script:grafanaOutputs.grafanaName.value)" -ForegroundColor Gray
         Write-Host "   Grafana URL: $($script:grafanaOutputs.grafanaUrl.value)" -ForegroundColor Gray
-        Write-Host "   Grafana ID: $($script:grafanaOutputs.grafanaId.value)" -ForegroundColor Gray
         
         return $true
         
@@ -223,114 +436,25 @@ function Get-ExistingGrafanaProperties {
         $existingGrafana = az grafana show --name $GrafanaName --resource-group $ResourceGroupName --output json | ConvertFrom-Json
         
         # Create outputs
-        $script:grafanaOutputs = @{
-            grafanaName = @{ value = $existingGrafana.name }
-            grafanaId = @{ value = $existingGrafana.id }
-            grafanaUrl = @{ value = "https://$($existingGrafana.name).grafana.azure.com" }
-            endpoint = @{ value = "https://$($existingGrafana.name).grafana.azure.com" }
-        }
+        $script:grafanaOutputs = New-GrafanaOutputs -GrafanaName $existingGrafana.name -GrafanaResourceGroup $ResourceGroupName -GrafanaUrl "https://$($existingGrafana.name).grafana.azure.com"
         
         Write-Host "Successfully retrieved existing Azure Managed Grafana properties" -ForegroundColor Green
         Write-Host "   Grafana Name: $($script:grafanaOutputs.grafanaName.value)" -ForegroundColor Gray
         Write-Host "   Grafana URL: $($script:grafanaOutputs.grafanaUrl.value)" -ForegroundColor Gray
-        Write-Host "   Grafana ID: $($script:grafanaOutputs.grafanaId.value)" -ForegroundColor Gray
         
-        # Check and configure Azure Monitor Workspace integrations if needed
-        $workspacesToIntegrate = @()
+        # Get Grafana managed identity for permissions
+        $grafanaManagedIdentityId = $existingGrafana.identity.principalId
+        Write-Host "Grafana Managed Identity ID: $grafanaManagedIdentityId" -ForegroundColor Gray
         
-        # Add Container Insights AMW (from Azure Monitor Workspace deployment)
-        if ($AzureMonitorWorkspaceOutputs -and $AzureMonitorWorkspaceOutputs.workspaceId -and $AzureMonitorWorkspaceOutputs.workspaceId.value) {
-            $workspacesToIntegrate += @{
-                Name = "Container Insights AMW"
-                ResourceId = $AzureMonitorWorkspaceOutputs.workspaceId.value
-            }
-        }
+        # Set up permissions if needed
+        $resourceGroups = @($ResourceGroupName)
+        Set-GrafanaPermissions -GrafanaManagedIdentityId $grafanaManagedIdentityId -ResourceGroups $resourceGroups
         
-        # Add Application Insights AMW (from Application Insights deployment)
-        if ($AppInsightsOutputs -and $AppInsightsOutputs.azureMonitorWorkspaceId -and $AppInsightsOutputs.azureMonitorWorkspaceId.value) {
-            $workspacesToIntegrate += @{
-                Name = "Application Insights AMW"
-                ResourceId = $AppInsightsOutputs.azureMonitorWorkspaceId.value
-            }
-        }
+        # Get workspaces to integrate
+        $workspacesToIntegrate = Get-WorkspacesToIntegrate -AzureMonitorWorkspaceOutputs $AzureMonitorWorkspaceOutputs -AppInsightsOutputs $AppInsightsOutputs
         
-        if ($workspacesToIntegrate.Count -gt 0) {
-            Write-Host "`nChecking Azure Monitor Workspace integrations..." -ForegroundColor Cyan
-            Write-Host "Found $($workspacesToIntegrate.Count) workspace(s) to integrate" -ForegroundColor Gray
-            
-            try {
-                # Check existing integrations
-                $existingIntegrations = az grafana integrations monitor list --name $GrafanaName --resource-group $ResourceGroupName --output json | ConvertFrom-Json
-                
-                foreach ($workspace in $workspacesToIntegrate) {
-                    $targetWorkspaceId = $workspace.ResourceId
-                    $workspaceName = $workspace.Name
-                    $integrationExists = $false
-                    
-                    Write-Host "`nChecking integration for: $workspaceName" -ForegroundColor Yellow
-                    Write-Host "   Workspace ID: $targetWorkspaceId" -ForegroundColor Gray
-                    
-                    if ($existingIntegrations -and $existingIntegrations.Count -gt 0) {
-                        foreach ($integration in $existingIntegrations) {
-                            if ($integration.azureMonitorWorkspace -eq $targetWorkspaceId) {
-                                $integrationExists = $true
-                                break
-                            }
-                        }
-                    }
-                    
-                    if ($integrationExists) {
-                        Write-Host " $workspaceName integration already exists" -ForegroundColor Green
-                    } else {
-                        Write-Host "$workspaceName integration not found, adding it..." -ForegroundColor Yellow
-                        
-                        # Parse the Azure Monitor Workspace resource ID to get name and resource group
-                        # Format: /subscriptions/{sub}/resourcegroups/{rg}/providers/microsoft.monitor/accounts/{name}
-                        $workspaceResourceId = $targetWorkspaceId
-                        $resourceIdParts = $workspaceResourceId -split '/'
-                        
-                        if ($resourceIdParts.Length -ge 9) {
-                            $monitorResourceGroup = $resourceIdParts[4]  # Resource group name
-                            $monitorName = $resourceIdParts[8]           # Monitor workspace name
-                            
-                            Write-Host "   Parsed details:" -ForegroundColor Gray
-                            Write-Host "     Monitor Name: $monitorName" -ForegroundColor Gray
-                            Write-Host "     Monitor Resource Group: $monitorResourceGroup" -ForegroundColor Gray
-                            
-                            # Add the missing integration with correct parameters
-                            $integrationCommand = @(
-                                "az", "grafana", "integrations", "monitor", "add",
-                                "--name", $GrafanaName,
-                                "--resource-group", $ResourceGroupName,
-                                "--monitor-name", $monitorName,
-                                "--monitor-resource-group-name", $monitorResourceGroup
-                            )
-                            
-                            Write-Host "   Executing: $($integrationCommand -join ' ')" -ForegroundColor Gray
-                            $null = & $integrationCommand[0] $integrationCommand[1..($integrationCommand.Length-1)]
-                            
-                            if ($LASTEXITCODE -eq 0) {
-                                Write-Host "    $workspaceName integration added successfully" -ForegroundColor Green
-                            } else {
-                                Write-Host "   Warning: Failed to add $workspaceName integration" -ForegroundColor Yellow
-                                Write-Host "   You can manually add it using:" -ForegroundColor Gray
-                                Write-Host "   az grafana integrations monitor add --name $GrafanaName --resource-group $ResourceGroupName --monitor-name $monitorName --monitor-resource-group-name $monitorResourceGroup" -ForegroundColor Gray
-                            }
-                        } else {
-                            Write-Host "   Warning: Could not parse Azure Monitor Workspace resource ID: $workspaceResourceId" -ForegroundColor Yellow
-                            Write-Host "   You can manually add the integration using the Grafana UI or correct CLI parameters" -ForegroundColor Gray
-                        }
-                    }
-                }
-                
-            } catch {
-                Write-Host "Warning: Could not check/configure Azure Monitor Workspace integrations: $($_.Exception.Message)" -ForegroundColor Yellow
-                Write-Host "You can manually check integrations using:" -ForegroundColor Gray
-                Write-Host "az grafana integrations monitor list --name $GrafanaName --resource-group $ResourceGroupName" -ForegroundColor Gray
-            }
-        } else {
-            Write-Host "`nNo Azure Monitor Workspaces found for integration" -ForegroundColor Yellow
-        }
+        # Configure Azure Monitor Workspace integrations
+        Set-AzureMonitorWorkspaceIntegrations -GrafanaName $GrafanaName -GrafanaResourceGroup $ResourceGroupName -WorkspacesToIntegrate $workspacesToIntegrate
         
         return $script:grafanaOutputs
         
@@ -348,6 +472,47 @@ function Import-GrafanaDashboards {
     
     Write-Host "Skipping dashboard import - minimal dashboards not needed" -ForegroundColor Gray
     Write-Host "You can configure dashboards directly in the Grafana UI" -ForegroundColor Gray
+}
+
+# Function to configure existing Grafana instance with Azure Monitor Workspaces
+function Set-ExistingGrafanaConfiguration {
+    param(
+        [string]$GrafanaName,
+        [string]$GrafanaResourceGroup,
+        [string]$ResourceGroupName,
+        [hashtable]$AzureMonitorWorkspaceOutputs = @{},
+        [hashtable]$AppInsightsOutputs = @{}
+    )
+    
+    Write-Host "`nConfiguring existing Grafana instance: $GrafanaName" -ForegroundColor Yellow
+    
+    try {
+        # Get Grafana managed identity
+        $grafana = az grafana show --name $GrafanaName --resource-group $GrafanaResourceGroup --output json | ConvertFrom-Json
+        if (-not $grafana) {
+            throw "Could not retrieve Grafana instance: $GrafanaName"
+        }
+        
+        $grafanaManagedIdentityId = $grafana.identity.principalId
+        Write-Host "Grafana Managed Identity ID: $grafanaManagedIdentityId" -ForegroundColor Gray
+        
+        # Set up permissions for both resource groups
+        $resourceGroups = @($ResourceGroupName, $GrafanaResourceGroup)
+        Set-GrafanaPermissions -GrafanaManagedIdentityId $grafanaManagedIdentityId -ResourceGroups $resourceGroups
+        
+        # Get workspaces to integrate
+        $workspacesToIntegrate = Get-WorkspacesToIntegrate -AzureMonitorWorkspaceOutputs $AzureMonitorWorkspaceOutputs -AppInsightsOutputs $AppInsightsOutputs
+        
+        # Configure Azure Monitor Workspace integrations
+        Set-AzureMonitorWorkspaceIntegrations -GrafanaName $GrafanaName -GrafanaResourceGroup $GrafanaResourceGroup -WorkspacesToIntegrate $workspacesToIntegrate
+        
+        # Return Grafana outputs
+        return New-GrafanaOutputs -GrafanaName $GrafanaName -GrafanaResourceGroup $GrafanaResourceGroup -GrafanaUrl "https://$($GrafanaName).grafana.azure.com"
+        
+    } catch {
+        Write-Host "ERROR: Failed to configure existing Grafana instance: $($_.Exception.Message)" -ForegroundColor Red
+        throw
+    }
 }
 
 

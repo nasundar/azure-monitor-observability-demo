@@ -10,7 +10,7 @@
       }
     },
     "applicationInsightsName": {
-      "value": "Naga-AzMon-test-v2-ai"
+      "value": "Naga-AzMon-Auto-Config-ai"
     },
     "location": {
       "value": "southcentralus"

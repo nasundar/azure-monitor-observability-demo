@@ -11736,7 +11736,7 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: checkout
-          image: 'ghcr.io/open-telemetry/demo:2.0.2-checkout'
+          image: 'appmonitoring.azurecr.io/demo-checkout:1.0.0'
           imagePullPolicy: IfNotPresent
           ports:
             
@@ -12601,7 +12601,7 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: product-catalog
-          image: 'ghcr.io/open-telemetry/demo:2.0.2-product-catalog'
+          image: 'appmonitoring.azurecr.io/demo-product-catalog:1.0.0'
           imagePullPolicy: IfNotPresent
           ports:
             
