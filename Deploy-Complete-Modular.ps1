@@ -41,7 +41,10 @@ param(
     
     [Parameter(Mandatory = $false, HelpMessage = "OpenTelemetry instrumentation type")]
     [ValidateSet("otelcollector", "autoconfiguration")]
-    [string]$InstrumentationType = "autoconfiguration"
+    [string]$InstrumentationType = "autoconfiguration",
+    
+    [Parameter(Mandatory = $false, HelpMessage = "Skip action group, service group, and health model setup")]
+    [bool]$SkipHealthSetup = $true
 )
 
 # Import core modules
@@ -90,6 +93,10 @@ $script:appInsightsOutputs = @{}
 $script:aksOutputs = @{}
 $script:grafanaOutputs = @{}
 $script:otelOutputs = @{}
+$script:managedIdentityOutputs = @{}
+$script:actionGroupOutputs = @{}
+$script:serviceGroupOutputs = @{}
+$script:healthModelOutputs = @{}
 
 # Set default values
 if ([string]::IsNullOrEmpty($Region) -or $Region -eq "True" -or $Region -eq "False") { 
@@ -116,6 +123,7 @@ function Start-ModularDeployment {
     Write-Host "Wait For Features: $WaitForFeatures" -ForegroundColor Yellow
     Write-Host "Manual Validation: $ManualValidation" -ForegroundColor Yellow
     Write-Host "Instrumentation Type: $InstrumentationType" -ForegroundColor Yellow
+    Write-Host "Skip Health Setup: $SkipHealthSetup" -ForegroundColor Yellow
     
     try {
         $resourceGroupName = "$BaseName-rg"
@@ -252,63 +260,74 @@ function Start-ModularDeployment {
         Write-Host "Managed Identity RBAC configured successfully." -ForegroundColor Green
         $stepNumber++
 
-        # Step 10: Action Group deployment
-        if ($ManualValidation) {
-            Wait-ForManualValidation "Starting Action Group Deployment" "About to deploy Action Group for alerting."
-        }
-        Write-Host "`n[STEP $stepNumber] ACTION GROUP DEPLOYMENT" -ForegroundColor Magenta
-        Write-Host "==============================" -ForegroundColor Magenta
-        . "$deploymentModulesPath\Deploy-ActionGroup.ps1"
-        $actionGroupResult = Invoke-ActionGroupDeployment -BaseName $BaseName -ResourceGroupName $resourceGroupName -Region $Region -SkipIfExists:$SkipIfExists
-        $script:actionGroupOutputs = ConvertTo-Hashtable $actionGroupResult
-        Write-Host "Action Group deployed successfully." -ForegroundColor Green
-        $stepNumber++
+        if (-not $SkipHealthSetup) {
+            # Step 10: Action Group deployment
+            if ($ManualValidation) {
+                Wait-ForManualValidation "Starting Action Group Deployment" "About to deploy Action Group for alerting."
+            }
+            Write-Host "`n[STEP $stepNumber] ACTION GROUP DEPLOYMENT" -ForegroundColor Magenta
+            Write-Host "==============================" -ForegroundColor Magenta
+            . "$deploymentModulesPath\Deploy-ActionGroup.ps1"
+            $actionGroupResult = Invoke-ActionGroupDeployment -BaseName $BaseName -ResourceGroupName $resourceGroupName -Region $Region -SkipIfExists:$SkipIfExists
+            $script:actionGroupOutputs = ConvertTo-Hashtable $actionGroupResult
+            Write-Host "Action Group deployed successfully." -ForegroundColor Green
+            $stepNumber++
 
-        # Step 11: Service Group deployment
-        if ($ManualValidation) {
-            Wait-ForManualValidation "Starting Service Group Deployment" "About to deploy Service Group for the created resources."
-        }
-        Write-Host "`n[STEP $stepNumber] SERVICE GROUP DEPLOYMENT" -ForegroundColor Magenta
-        Write-Host "==============================" -ForegroundColor Magenta
-        . "$deploymentModulesPath\Deploy-ServiceGroup.ps1"
-        $serviceGroupResult = Invoke-ServiceGroupDeployment -BaseName $BaseName -Region $Region
-        $script:serviceGroupOutputs = ConvertTo-Hashtable $serviceGroupResult
-        Write-Host "Service Group deployed successfully." -ForegroundColor Green
-        $stepNumber++
+            # Step 11: Service Group deployment
+            if ($ManualValidation) {
+                Wait-ForManualValidation "Starting Service Group Deployment" "About to deploy Service Group for the created resources."
+            }
+            Write-Host "`n[STEP $stepNumber] SERVICE GROUP DEPLOYMENT" -ForegroundColor Magenta
+            Write-Host "==============================" -ForegroundColor Magenta
+            . "$deploymentModulesPath\Deploy-ServiceGroup.ps1"
+            $serviceGroupResult = Invoke-ServiceGroupDeployment -BaseName $BaseName -Region $Region
+            $script:serviceGroupOutputs = ConvertTo-Hashtable $serviceGroupResult
+            Write-Host "Service Group deployed successfully." -ForegroundColor Green
+            $stepNumber++
 
-        # Step 12: Service Group RBAC
-        if ($ManualValidation) {
-            Wait-ForManualValidation "Starting Service Group RBAC Configuration" "About to configure RBAC for managed identity on the Service Group."
-        }
-        Write-Host "`n[STEP $stepNumber] SERVICE GROUP RBAC CONFIGURATION" -ForegroundColor Magenta
-        Write-Host "=================================" -ForegroundColor Magenta
-        . "$deploymentModulesPath\Deploy-ServiceGroupRoleAssignment.ps1"
-        Invoke-ServiceGroupRoleAssignmentDeployment -BaseName $BaseName -ResourceGroupName $resourceGroupName -Region $Region
-        Write-Host "Service Group RBAC configured successfully." -ForegroundColor Green
-        $stepNumber++
+            # Step 12: Service Group RBAC
+            if ($ManualValidation) {
+                Wait-ForManualValidation "Starting Service Group RBAC Configuration" "About to configure RBAC for managed identity on the Service Group."
+            }
+            Write-Host "`n[STEP $stepNumber] SERVICE GROUP RBAC CONFIGURATION" -ForegroundColor Magenta
+            Write-Host "=================================" -ForegroundColor Magenta
+            . "$deploymentModulesPath\Deploy-ServiceGroupRoleAssignment.ps1"
+            Invoke-ServiceGroupRoleAssignmentDeployment -BaseName $BaseName -ResourceGroupName $resourceGroupName -Region $Region
+            Write-Host "Service Group RBAC configured successfully." -ForegroundColor Green
+            $stepNumber++
 
-        # Step 13: Add resources to Service Group
-        if ($ManualValidation) {
-            Wait-ForManualValidation "Starting Adding Resources to Service Group" "About to add deployed resources to the Service Group."
-        }
-        Write-Host "`n[STEP $stepNumber] ADDING RESOURCES TO SERVICE GROUP" -ForegroundColor Magenta
-        Write-Host "===================================" -ForegroundColor Magenta
-        . "$deploymentModulesPath\Add-ServiceGroupMembers.ps1"
-        Invoke-AddServiceGroupMembersDeployment -BaseName $BaseName -ResourceGroupName $resourceGroupName
-        Write-Host "Resources added to Service Group successfully." -ForegroundColor Green
-        $stepNumber++
+            # Step 13: Add resources to Service Group
+            if ($ManualValidation) {
+                Wait-ForManualValidation "Starting Adding Resources to Service Group" "About to add deployed resources to the Service Group."
+            }
+            Write-Host "`n[STEP $stepNumber] ADDING RESOURCES TO SERVICE GROUP" -ForegroundColor Magenta
+            Write-Host "===================================" -ForegroundColor Magenta
+            . "$deploymentModulesPath\Add-ServiceGroupMembers.ps1"
+            Invoke-AddServiceGroupMembersDeployment -BaseName $BaseName -ResourceGroupName $resourceGroupName
+            Write-Host "Resources added to Service Group successfully." -ForegroundColor Green
+            $stepNumber++
 
-        # Step 14: Health Model deployment
-        if ($ManualValidation) {
-            Wait-ForManualValidation "Starting Health Model Deployment" "About to deploy Health Model for the Service Group."
+            # Step 14: Health Model deployment
+            if ($ManualValidation) {
+                Wait-ForManualValidation "Starting Health Model Deployment" "About to deploy Health Model for the Service Group."
+            }
+            Write-Host "`n[STEP $stepNumber] HEALTH MODEL DEPLOYMENT" -ForegroundColor Magenta
+            Write-Host "==============================" -ForegroundColor Magenta
+            . "$deploymentModulesPath\Deploy-HealthModel.ps1"
+            $healthModelResult = Invoke-HealthModelDeployment -BaseName $BaseName -ResourceGroupName $resourceGroupName
+            $script:healthModelOutputs = ConvertTo-Hashtable $healthModelResult
+            Write-Host "Health Model deployed successfully." -ForegroundColor Green
+            $stepNumber++
         }
-        Write-Host "`n[STEP $stepNumber] HEALTH MODEL DEPLOYMENT" -ForegroundColor Magenta
-        Write-Host "==============================" -ForegroundColor Magenta
-        . "$deploymentModulesPath\Deploy-HealthModel.ps1"
-        $healthModelResult = Invoke-HealthModelDeployment -BaseName $BaseName -ResourceGroupName $resourceGroupName
-        $script:healthModelOutputs = ConvertTo-Hashtable $healthModelResult
-        Write-Host "Health Model deployed successfully." -ForegroundColor Green
-        $stepNumber++
+        else {
+            Write-Host "`n[STEP $stepNumber] SKIPPING HEALTH SETUP" -ForegroundColor Yellow
+            Write-Host "==============================" -ForegroundColor Yellow
+            Write-Host "Skipping Action Group, Service Group, RBAC, and Health Model setup as requested." -ForegroundColor Yellow
+            $script:actionGroupOutputs = @{}
+            $script:serviceGroupOutputs = @{}
+            $script:healthModelOutputs = @{}
+            $stepNumber += 5
+        }
 
         # Combine all outputs for backward compatibility
         $script:deploymentOutputs = @{
