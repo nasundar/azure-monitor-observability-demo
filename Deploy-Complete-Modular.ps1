@@ -41,7 +41,7 @@ param(
     
     [Parameter(Mandatory = $false, HelpMessage = "OpenTelemetry instrumentation type")]
     [ValidateSet("otelcollector", "autoconfiguration")]
-    [string]$InstrumentationType = "autoconfiguration",
+    [string]$InstrumentationType = "otelcollector",
     
     [Parameter(Mandatory = $false, HelpMessage = "Existing Grafana resource ID to reuse (optional)")]
     [string]$ExistingGrafanaResourceId = "",

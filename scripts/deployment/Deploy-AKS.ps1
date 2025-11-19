@@ -99,7 +99,7 @@ function Deploy-AKSCluster {
             "--azure-monitor-workspace-resource-id", $AzureMonitorWorkspaceId,
             "--enable-managed-identity",
             "--node-count", "2",
-            "--node-vm-size", "Standard_DS2_v2",
+            "--node-vm-size", "Standard_D4ds_v5",
             "--generate-ssh-keys",
             "--tags", "Project=AzMon-Observability-Demo", "Environment=Demo", "Component=AKS",
             "--output", "json"
