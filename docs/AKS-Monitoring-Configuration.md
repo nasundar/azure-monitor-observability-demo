@@ -1,110 +1,100 @@
-# AKS Monitoring Configuration Guide
+# AKS Monitoring Configuration
 
-This guide explains how to configure Container Insights and Prometheus monitoring for both new and existing AKS clusters in the Azure Monitor Observability Demo.
+Guide for configuring Container Insights and Prometheus monitoring on new and existing AKS clusters.
 
 ## Overview
 
-The deployment scripts now support:
-- **New AKS clusters**: Automatic monitoring configuration during deployment
-- **Existing AKS clusters**: Detection and configuration of missing monitoring components
-- **Reconfiguration**: Fixing incorrectly configured monitoring for existing clusters
+The deployment supports:
+- **New clusters**: Automatic monitoring during deployment
+- **Existing clusters**: Detection and configuration of missing components
+- **Reconfiguration**: Fixing incorrect monitoring setup
 
 ## Monitoring Components
 
 ### Container Insights
-- **Purpose**: Collects container logs, performance metrics, and Kubernetes events
-- **Storage**: Log Analytics Workspace
-- **Features**: Live logs, container performance, node and pod monitoring
+- Collects container logs, performance metrics, Kubernetes events
+- Storage: Log Analytics Workspace
+- Features: Live logs, performance monitoring, pod/node insights
 
 ### Prometheus Metrics
-- **Purpose**: Collects custom metrics and Kubernetes metrics
-- **Storage**: Azure Monitor Workspace
-- **Features**: Custom metrics, Prometheus-compatible scraping, Grafana integration
+- Collects custom and Kubernetes metrics
+- Storage: Azure Monitor Workspace
+- Features: Prometheus-compatible scraping, Grafana integration
 
 ## Automatic Configuration
 
-### During New Deployment
-
-When deploying a new AKS cluster using `Deploy-AKS.ps1`, monitoring is automatically configured:
-
+### New AKS Cluster
 ```powershell
-# Deploy new AKS cluster with monitoring
-.\scripts\deployment\Deploy-AKS.ps1 -BaseName "myapp" -ResourceGroupName "rg-monitoring" -Region "East US"
+# Deploy with monitoring
+.\scripts\deployment\Deploy-AKS.ps1 `
+    -BaseName "myapp" `
+    -ResourceGroupName "rg-monitoring" `
+    -Region "East US"
 ```
 
-The script will:
-1. Deploy the AKS cluster using Bicep
-2. Configure Container Insights with the specified Log Analytics workspace
-3. Enable Prometheus metrics collection with the specified Azure Monitor workspace
-4. Verify the configuration
+The script:
+1. Deploys AKS cluster via Bicep
+2. Configures Container Insights with Log Analytics
+3. Enables Prometheus with Azure Monitor Workspace
+4. Verifies configuration
 
-### For Existing Clusters
-
-When running `Deploy-AKS.ps1` with `-SkipIfExists` on an existing cluster:
-
+### Existing Cluster
 ```powershell
-# Check and configure existing AKS cluster
-.\scripts\deployment\Deploy-AKS.ps1 -BaseName "myapp" -ResourceGroupName "rg-monitoring" -Region "East US" -SkipIfExists
+# Check and configure existing cluster
+.\scripts\deployment\Deploy-AKS.ps1 `
+    -BaseName "myapp" `
+    -ResourceGroupName "rg-monitoring" `
+    -Region "East US" `
+    -SkipIfExists
 ```
 
-The script will:
-1. Detect that the cluster already exists
-2. Check the current monitoring configuration
-3. Configure any missing or incorrect monitoring components
-4. Skip already correctly configured components
+The script:
+1. Detects existing cluster
+2. Checks current monitoring
+3. Configures missing components
+4. Skips correct configurations
 
 ## Manual Configuration
 
-### Using the Standalone Utility
-
-For existing clusters not deployed through our scripts, use the standalone configuration utility:
+### Standalone Utility
+For clusters not deployed through our scripts:
 
 ```powershell
-# Configure monitoring for any existing AKS cluster
 .\scripts\utilities\Configure-ExistingAKSMonitoring.ps1 `
-    -AKSClusterName "my-existing-cluster" `
+    -AKSClusterName "my-cluster" `
     -ResourceGroupName "my-rg" `
-    -LogAnalyticsWorkspaceResourceId "/subscriptions/.../providers/Microsoft.OperationalInsights/workspaces/my-law" `
-    -AzureMonitorWorkspaceResourceId "/subscriptions/.../providers/microsoft.monitor/accounts/my-amw"
+    -LogAnalyticsWorkspaceResourceId "/subscriptions/.../workspaces/my-law" `
+    -AzureMonitorWorkspaceResourceId "/subscriptions/.../accounts/my-amw"
 ```
 
 ### Parameters
-
-- **AKSClusterName**: Name of the existing AKS cluster
-- **ResourceGroupName**: Resource group containing the AKS cluster
-- **LogAnalyticsWorkspaceResourceId**: Full resource ID of the Log Analytics workspace
-- **AzureMonitorWorkspaceResourceId**: Full resource ID of the Azure Monitor workspace
-- **-Force**: Skip confirmation prompts (useful for automation)
-- **-WhatIf**: Show what would be configured without making changes
+- `AKSClusterName` - Existing cluster name
+- `ResourceGroupName` - Resource group name
+- `LogAnalyticsWorkspaceResourceId` - Full Log Analytics resource ID
+- `AzureMonitorWorkspaceResourceId` - Full Azure Monitor workspace ID
+- `-Force` - Skip confirmation prompts (automation)
+- `-WhatIf` - Preview changes without applying
 
 ### Interactive Mode
-
-By default, the utility runs interactively:
-
 ```powershell
-# Interactive configuration
-.\scripts\utilities\Configure-ExistingAKSMonitoring.ps1 -AKSClusterName "my-cluster" -ResourceGroupName "my-rg" -LogAnalyticsWorkspaceResourceId "..." -AzureMonitorWorkspaceResourceId "..."
+.\scripts\utilities\Configure-ExistingAKSMonitoring.ps1 `
+    -AKSClusterName "my-cluster" `
+    -ResourceGroupName "my-rg" `
+    -LogAnalyticsWorkspaceResourceId "..." `
+    -AzureMonitorWorkspaceResourceId "..."
 
-# Example output:
+# Output:
 # === Current Monitoring Status ===
-# Container Insights:
-#   Enabled: False
-# Prometheus Metrics:
-#   Enabled: False
+# Container Insights: False
+# Prometheus Metrics: False
 # 
-# === Configuring Monitoring ===
-# Container Insights is not enabled.
 # Configure Container Insights? (y/N): y
-# Configuring Container Insights...
-# Container Insights configured successfully!
+# Configuring...
+# ✓ Container Insights configured successfully!
 ```
 
 ### Automated Mode
-
-For automation scenarios, use the `-Force` switch:
-
 ```powershell
-# Automated configuration
 .\scripts\utilities\Configure-ExistingAKSMonitoring.ps1 `
     -AKSClusterName "my-cluster" `
     -ResourceGroupName "my-rg" `
@@ -114,11 +104,7 @@ For automation scenarios, use the `-Force` switch:
 ```
 
 ### Preview Mode
-
-To see what would be configured without making changes:
-
 ```powershell
-# Preview what would be configured
 .\scripts\utilities\Configure-ExistingAKSMonitoring.ps1 `
     -AKSClusterName "my-cluster" `
     -ResourceGroupName "my-rg" `
@@ -129,106 +115,78 @@ To see what would be configured without making changes:
 
 ## Configuration Scenarios
 
-### Scenario 1: Completely Unconfigured Cluster
-
-**Situation**: AKS cluster with no monitoring configured
-
-**Action**: Both Container Insights and Prometheus metrics will be configured
-
-**Result**: Full monitoring setup with both log collection and metrics collection
-
-### Scenario 2: Partially Configured Cluster
-
-**Situation**: AKS cluster with Container Insights but no Prometheus metrics
-
-**Action**: Only Prometheus metrics will be configured
-
-**Result**: Complete monitoring setup without disrupting existing Container Insights
-
-### Scenario 3: Incorrectly Configured Cluster
-
-**Situation**: AKS cluster with Container Insights pointing to wrong Log Analytics workspace
-
-**Action**: Container Insights will be reconfigured with correct workspace
-
-**Result**: Monitoring data flows to the intended workspace
-
-### Scenario 4: Fully Configured Cluster
-
-**Situation**: AKS cluster with both monitoring components correctly configured
-
-**Action**: No changes made
-
-**Result**: Existing configuration preserved
+| Scenario | Current State | Action | Result |
+|----------|---------------|--------|--------|
+| Unconfigured | No monitoring | Configure both | Full setup |
+| Partial | Container Insights only | Add Prometheus | Complete monitoring |
+| Incorrect | Wrong workspace | Reconfigure | Correct workspace |
+| Configured | Both correct | No changes | Preserved |
 
 ## Verification
 
-After configuration, the scripts automatically verify the setup:
-
+After configuration:
 ```
-=== Verifying Monitoring Configuration ===
-Container Insights Status:
+=== Monitoring Configuration Complete ===
+Container Insights:
   Enabled: True
-  Workspace: /subscriptions/.../providers/Microsoft.OperationalInsights/workspaces/law-myapp-eastus
-Prometheus Metrics Status:
-  Enabled: True
+  Workspace: /subscriptions/.../workspaces/law-myapp
 
-Monitoring configuration completed successfully!
-  Container Insights: Logs and performance metrics
-  Prometheus Metrics: Custom metrics collection
-  Managed Identity: MSI authentication enabled
+Prometheus Metrics:
+  Enabled: True
+  Workspace: /subscriptions/.../accounts/amw-myapp
+
+✓ Monitoring configured successfully!
 ```
 
 ## Troubleshooting
 
-### Common Issues
+### Permission Errors
+- Require `Azure Kubernetes Service Cluster Admin` on AKS
+- Require `Contributor` on workspaces
 
-1. **Permission Errors**
-   - Ensure you have `Azure Kubernetes Service Cluster Admin Role` on the AKS cluster
-   - Ensure you have `Contributor` role on the Log Analytics and Azure Monitor workspaces
+### Workspace Not Found
+- Verify resource IDs are correct
+- Confirm workspaces exist
+- Check access permissions
 
-2. **Workspace Not Found**
-   - Verify the workspace resource IDs are correct and the workspaces exist
-   - Check that you have access to the workspaces
-
-3. **Configuration Fails**
-   - Check that the AKS cluster is in a `Succeeded` state
-   - Ensure Azure CLI is logged in with sufficient permissions
-   - Review the error messages for specific Azure CLI command failures
+### Configuration Fails
+- Verify AKS cluster is in `Succeeded` state
+- Ensure Azure CLI authentication
+- Review error messages
 
 ### Manual Verification
-
-You can manually verify the configuration using Azure CLI:
-
 ```bash
-# Check Container Insights addon
-az aks show --resource-group "my-rg" --name "my-cluster" --query "addonProfiles.omsagent"
+# Check Container Insights
+az aks show -g "my-rg" -n "my-cluster" --query "addonProfiles.omsagent"
 
-# Check Prometheus metrics
-az aks show --resource-group "my-rg" --name "my-cluster" --query "azureMonitorProfile.metrics"
+# Check Prometheus
+az aks show -g "my-rg" -n "my-cluster" --query "azureMonitorProfile.metrics"
 ```
 
-### Reverting Configuration
-
-To disable monitoring (if needed):
-
+### Disable Monitoring
 ```bash
 # Disable Container Insights
-az aks disable-addons --resource-group "my-rg" --name "my-cluster" --addons monitoring
+az aks disable-addons -g "my-rg" -n "my-cluster" --addons monitoring
 
-# Disable Prometheus metrics
-az aks update --resource-group "my-rg" --name "my-cluster" --disable-azure-monitor-metrics
+# Disable Prometheus
+az aks update -g "my-rg" -n "my-cluster" --disable-azure-monitor-metrics
 ```
 
-## Integration with Deployment Pipeline
+## Integration Flow
 
-The enhanced monitoring configuration integrates seamlessly with the deployment pipeline:
+```
+Deploy-Complete-Modular.ps1
+  ↓
+Deploy-LogAnalytics.ps1
+  ↓
+Deploy-AzureMonitorWorkspace.ps1
+  ↓
+Deploy-AKS.ps1 (configures monitoring)
+  ↓
+Deploy-Grafana.ps1
+  ↓
+Deploy-OTELDemo.ps1
+```
 
-1. **Deploy-Complete-Modular.ps1** → Orchestrates full deployment
-2. **Deploy-LogAnalytics.ps1** → Creates Log Analytics workspace
-3. **Deploy-AzureMonitorWorkspace.ps1** → Creates Azure Monitor workspace
-4. **Deploy-AKS.ps1** → Deploys AKS and configures monitoring
-5. **Deploy-Grafana.ps1** → Deploys Grafana with workspace integration
-6. **Deploy-OTELDemo.ps1** → Deploys demo application with telemetry
+Each step validates prerequisites and handles both new and existing resources.
 
-Each step validates prerequisites and handles both new deployments and updates to existing resources.

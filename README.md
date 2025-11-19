@@ -179,47 +179,7 @@ Get-ChildItem -Recurse -Filter *.ps1 | ForEach-Object {
 .\Validate-Environment.ps1
 ```
 
-## 📁 Project Structure
 
-```
-├── scripts/
-│   ├── core/                       # Shared utilities and prerequisite orchestration
-│   │   ├── Common-Functions.ps1
-│   │   └── Prerequisites.ps1
-│   ├── deployment/                 # Component deployment modules (invoked by the orchestrator)
-│   │   ├── Deploy-LogAnalytics.ps1
-│   │   ├── Deploy-AzureMonitorWorkspace.ps1
-│   │   ├── Deploy-ApplicationInsights.ps1
-│   │   ├── Deploy-Grafana.ps1
-│   │   ├── Deploy-AKS.ps1
-│   │   ├── Configure-AKSPermissions.ps1
-│   │   ├── Deploy-ManagedIdentity.ps1
-│   │   ├── Deploy-RoleAssignment.ps1
-│   │   ├── Deploy-ActionGroup.ps1
-│   │   ├── Deploy-ServiceGroup.ps1
-│   │   ├── Deploy-ServiceGroupRoleAssignment.ps1
-│   │   ├── Add-ServiceGroupMembers.ps1
-│   │   ├── Deploy-HealthModel.ps1
-│   │   └── Deploy-OTELDemo.ps1
-│   ├── utilities/                  # Supporting scripts and helpers
-│   │   ├── Resource-Checks.ps1
-│   │   ├── Configure-ExistingAKSMonitoring.ps1
-│   │   └── ConfigMap-Utilities.ps1
-│   └── bicep/                      # ARM/Bicep templates used by deployment modules
-│       ├── aks.bicep
-│       ├── applicationinsights.bicep
-│       ├── azuremonitorworkspace.bicep
-│       ├── grafana.bicep
-│       ├── loganalytics.bicep
-│       └── healthModel.bicep
-├── modules/                        # Parameter files (generated) and supporting manifests
-│   ├── *.parameters.json           # Generated during deployment (ignored by Git)
-│   ├── grafana-dashboards-minimal.yaml
-│   └── otel-demo-deployment-template.yaml
-├── Deploy-Complete-Modular.ps1     # Main orchestrator script
-├── Validate-Environment.ps1        # Environment checker
-└── README.md                       # This file
-```
 
 ## 🔒 Security & Permissions
 
@@ -301,40 +261,28 @@ See **[CONTRIBUTING.md](CONTRIBUTING.md)** for detailed guidelines on:
 
 ```
 azure-monitor-observability-demo/
-├── Deploy-Complete-Modular.ps1          # Main orchestrator for complete deployment
-├── Validate-Environment.ps1             # Environment validation script  
-├── README.md                            # This documentation
-├── CONTRIBUTING.md                      # Development guidelines
-├── modules/                             # Bicep infrastructure templates
-│   ├── aks.bicep                        # AKS cluster template
-│   ├── aks.parameters.json              # AKS parameters
-│   ├── applicationinsights.bicep        # Application Insights template
-│   ├── applicationinsights.parameters.json  # App Insights parameters
-│   ├── grafana.bicep                    # Grafana workspace template
-│   ├── grafana.parameters.json          # Grafana parameters
-│   ├── otel-demo-deployment-template.yaml     # OTEL demo deployment
-│   ├── azure-monitor-instrumentation-template.yaml  # Azure Monitor config
-│   └── otel-demo-autoconfig-template.yaml     # OTEL auto-configuration
+├── Deploy-Complete-Modular.ps1          # Main orchestrator
+├── Validate-Environment.ps1             # Environment checker
+├── modules/                             # Bicep templates & Kubernetes manifests
+│   ├── *.bicep                          # Infrastructure as Code templates
+│   ├── *.parameters.json                # Template parameters
+│   ├── grafana-dashboards-minimal.yaml  # Grafana dashboards
+│   └── otel-demo-deployment-template.yaml  # OTEL demo workload
 ├── scripts/
-│   ├── core/                            # Core functionality
-│   │   ├── Common-Functions.ps1         # Shared utilities
-│   │   └── Prerequisites.ps1            # Prerequisites setup
-│   ├── deployment/                      # Modular deployment scripts
-│   │   ├── Deploy-LogAnalytics.ps1      # Log Analytics deployment
-│   │   ├── Deploy-AzureMonitorWorkspace.ps1  # Azure Monitor workspace
-│   │   ├── Deploy-ApplicationInsights.ps1    # Application Insights
-│   │   ├── Deploy-Grafana.ps1           # Grafana deployment
-│   │   ├── Deploy-AKS.ps1               # AKS cluster deployment
-│   │   ├── Deploy-OTELDemo.ps1          # OpenTelemetry demo
-│   │   ├── Configure-AKSPermissions.ps1 # AKS permissions configuration
-│   │   └── ConfigMap-Utilities.ps1      # Kubernetes ConfigMap utilities
-│   ├── utilities/                       # Helper scripts
-│   │   ├── Configure-ExistingAKSMonitoring.ps1  # Existing AKS setup
-│   │   └── Resource-Checks.ps1          # Resource validation
-│   └── README.md                        # Scripts documentation
-└── docs/
-    ├── TROUBLESHOOTING.md               # Common issues and solutions
-    └── AKS-Monitoring-Configuration.md  # Advanced monitoring setup
+│   ├── core/                            # Shared utilities
+│   │   ├── Common-Functions.ps1
+│   │   └── Prerequisites.ps1
+│   ├── deployment/                      # Deployment modules
+│   │   ├── Deploy-*.ps1                 # Component deployments
+│   │   ├── Configure-*.ps1              # Configuration scripts
+│   │   └── Add-*.ps1                    # Resource management
+│   └── utilities/                       # Helper tools
+│       ├── Resource-Checks.ps1
+│       ├── Configure-ExistingAKSMonitoring.ps1
+│       └── ConfigMap-Utilities.ps1
+└── docs/                                # Documentation
+    ├── TROUBLESHOOTING.md
+    └── AKS-Monitoring-Configuration.md
 ```
 
 ## 🏗️ Key Design Principles
@@ -361,29 +309,63 @@ azure-monitor-observability-demo/
 
 ### Modular Deployment Flow
 
-```mermaid
-flowchart TD
-  P["1. Prerequisites & Subscription Context<br/>(optional)"] --> RG["2. Resource Group Provisioning"]
-  RG --> LA["3. Log Analytics Workspace"]
-  LA --> AMW["4. Azure Monitor Workspace"]
-  AMW --> AI["5. Application Insights"]
-  AI --> G["6. Grafana Workspace<br/>(new or existing)"]
-  G --> AKS["7. AKS Cluster"]
-  AKS --> AKSP{8. AKS Permissions?<br/>(conditional)}
-  AKSP --> UAMI["9. User Assigned Managed Identity"]
-  AKS --> UAMI
-  UAMI --> UAMIRBAC["10. Managed Identity RBAC"]
-  UAMIRBAC --> AG["11a. Action Group<br/>(SkipHealthSetup=false)"]
-  AG --> SG["11b. Service Group"]
-  SG --> SGRBAC["11c. Service Group RBAC"]
-  SGRBAC --> SGM["11d. Service Group Members"]
-  SGM --> HM["12. Health Model<br/>(SkipHealthSetup=false)"]
-  HM --> OTEL["13. OpenTelemetry Demo<br/>(optional)"]
-  UAMIRBAC --> OTEL
-  AKSP -->|otelcollector| OTEL
 ```
+┌────────────────────────────────────────────────────────────────────────┐
+│  DEPLOYMENT SEQUENCE                                                    │
+└────────────────────────────────────────────────────────────────────────┘
 
-Steps 11a–11d and 12 execute only when you opt into health setup (`-SkipHealthSetup $false`). Leave the switch at its default (`$true`) to bypass Action Group, Service Group, and Health Model provisioning. The AKS permissions branch (step 8) runs exclusively for the `otelcollector` instrumentation mode; select `-InstrumentationType autoconfiguration` to skip the additional permission configuration.
+ 1. Prerequisites & Context (optional)
+    └─► Feature registration, Azure CLI setup
+    
+ 2. Resource Group
+    └─► Container for all resources
+    
+ 3. Log Analytics Workspace
+    └─► Container logs, performance metrics
+    
+ 4. Azure Monitor Workspace
+    └─► Prometheus-compatible metrics storage
+    
+ 5. Application Insights
+    └─► OTLP ingestion, distributed tracing
+    
+ 6. Grafana (new or existing)
+    └─► Dashboard visualization, workspace integration
+    
+ 7. AKS Cluster
+    └─► Container orchestration with monitoring enabled
+    
+ 8. AKS Permissions (conditional)
+    └─► Only for otelcollector instrumentation mode
+    
+ 9. User Assigned Managed Identity
+    └─► Identity for health & alerting components
+    
+10. Managed Identity RBAC
+    └─► Permissions for monitoring operations
+    
+11. Health Setup (when -SkipHealthSetup $false)
+    a. Action Group ───► Alert routing configuration
+    b. Service Group ─► Resource health grouping
+    c. Service Group RBAC ─► Managed identity permissions
+    d. Service Group Members ─► Resource registration
+    
+12. Health Model (when -SkipHealthSetup $false)
+    └─► Service health topology definition
+    
+13. OpenTelemetry Demo (optional)
+    └─► Sample workload with telemetry generation
+
+┌────────────────────────────────────────────────────────────────────────┐
+│  KEY DECISION POINTS                                                    │
+└────────────────────────────────────────────────────────────────────────┘
+
+• SkipHealthSetup: $true (default) → Skip steps 11 & 12
+• InstrumentationType: otelcollector (default) → Run step 8
+                       autoconfiguration → Skip step 8
+• SkipOtelDemo: $true → Skip step 13
+• ExistingGrafanaResourceId: provided → Reuse workspace in step 6
+```
 
 ### Benefits of Modular Architecture
 
@@ -849,37 +831,22 @@ az resource list --query "[?resourceGroup=='myproject-rg']" --output table
 
 ## 📚 Additional Documentation
 
-- **[Modular Architecture Deep-Dive](./MODULAR_ARCHITECTURE_COMPLETE.md)**: Complete architecture overview, design decisions, and benefits analysis
-- **[Project Status Report](./PROJECT_STATUS.md)**: Comprehensive project metrics, file inventory, and completion status
-- **[Scripts Documentation](./scripts/README.md)**: Detailed guide to all deployment scripts, utilities, and workflows
-- **[Validation Tools](./tools/README.md)**: PowerShell validation and linting tools documentation
-
-### Technical References
-
-- **[Azure Monitor Workspaces Architecture](./AZURE_MONITOR_WORKSPACES.md)**: Detailed workspace integration and architecture
-- **[Dual Workspace Integration](./DUAL_WORKSPACE_INTEGRATION.md)**: Grafana integration with multiple Azure Monitor Workspaces
+- **[Scripts Documentation](./scripts/README.md)** - Detailed module documentation
+- **[Contributing Guide](CONTRIBUTING.md)** - Development guidelines
+- **[Troubleshooting Guide](docs/TROUBLESHOOTING.md)** - Common issues
+- **[AKS Monitoring Configuration](docs/AKS-Monitoring-Configuration.md)** - Advanced setup
+- [Azure Monitor Documentation](https://docs.microsoft.com/azure/azure-monitor/)
+- [Azure Kubernetes Service Documentation](https://docs.microsoft.com/azure/aks/)
+- [OpenTelemetry Documentation](https://opentelemetry.io/docs/)
+- [Application Insights OTLP Support](https://docs.microsoft.com/azure/azure-monitor/app/opentelemetry-overview)
 
 ## 🤝 Contributing
 
-### Code Quality Standards
-
-All PowerShell scripts must pass validation:
-
-```powershell
-# Run all validation checks
-.\tools\powershell-validation\Test-PowerShellSyntax.ps1 -Directory .\scripts
-.\tools\powershell-validation\Find-MissingBraces.ps1 -Directory .\scripts
-.\tools\powershell-validation\Validate-TryCatch.ps1 -Directory .\scripts
-```
-
-### Script Development Guidelines
-
-1. **Modular Design**: One script per component/resource
-2. **Error Handling**: Comprehensive try/catch blocks
-3. **Parameter Validation**: Use `[Parameter]` attributes
-4. **Documentation**: Clear comments and usage examples
-5. **Logging**: Informative Write-Host messages with status indicators
-6. **Idempotency**: Scripts should be safe to run multiple times
+See **[CONTRIBUTING.md](CONTRIBUTING.md)** for guidelines on:
+- Architecture and modularity principles
+- Development standards and best practices
+- Adding new components
+- Testing and validation requirements
 
 ## 📄 License
 

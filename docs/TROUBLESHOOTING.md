@@ -1,50 +1,30 @@
 # Troubleshooting Guide
 
-This guide covers common issues and their solutions for the Azure Monitor Observability Demo deployment.
+Common issues and solutions for Azure Monitor Observability Demo deployment.
 
-## 🚨 Common Deployment Issues
+## 🚨 Deployment Issues
 
-### YAML Control Characters Error
-```
-error parsing: error converting YAML to JSON: yaml: control characters are not allowed
-```
+### YAML Control Characters
+**Error**: `error parsing: error converting YAML to JSON: yaml: control characters are not allowed`
 
-**✅ RESOLVED**: Enhanced UTF-8 encoding handling
-- Automatic control character removal
-- Clean UTF-8 without BOM file generation
-- Proper template processing pipeline
+**Solution**: ✅ Fixed - Enhanced UTF-8 encoding automatically removes control characters
 
-### ConfigMap Size Limit Exceeded
-```
-ConfigMap "grafana-dashboards" is invalid: metadata.annotations: Too long: may not be more than 262144 bytes
-```
+### ConfigMap Too Large
+**Error**: `ConfigMap is invalid: metadata.annotations: Too long: may not be more than 262144 bytes`
 
-**✅ RESOLVED**: Automatic ConfigMap size reduction
-- Large ConfigMaps automatically detected and minimized
-- 69% size reduction while preserving functionality
-- Kubernetes annotation limits respected
+**Solution**: ✅ Fixed - Large ConfigMaps automatically reduced (69% size reduction)
 
-### Namespace Deployment Issues
-```
-Resources deployed to default namespace instead of otel-demo
-```
+### Wrong Namespace
+**Error**: Resources deployed to `default` instead of `otel-demo`
 
-**✅ RESOLVED**: Explicit namespace targeting
-- All kubectl commands use `--namespace otel-demo`
-- Namespace verification before deployment
-- Consistent resource organization
+**Solution**: ✅ Fixed - All kubectl commands explicitly target `--namespace otel-demo`
 
-### Managed Identity Authentication
-```
-Could not find agent pool managed identity client ID
-```
+### Managed Identity Not Found
+**Error**: `Could not find agent pool managed identity client ID`
 
-**✅ RESOLVED**: Robust identity extraction
-- Direct AKS agent pool identity retrieval
-- Consistent logic with permission configuration
-- Enhanced error handling and debugging
+**Solution**: ✅ Fixed - Robust identity extraction from AKS agent pool
 
-## 🔍 Validation Commands
+## 🔍 Validation
 
 ### Check Deployment Status
 ```bash
@@ -54,40 +34,39 @@ kubectl get namespace otel-demo
 # Check all resources
 kubectl get all -n otel-demo
 
-# Check specific components
-kubectl get pods -n otel-demo
-kubectl get services -n otel-demo
-kubectl get deployments -n otel-demo
+# Check pods and services
+kubectl get pods,svc -n otel-demo
 ```
 
-### Application Insights Integration
+### Verify Azure Resources
 ```bash
-# Check OTEL collector logs
+# AKS cluster
+az aks show --resource-group myproject-rg --name myproject-aks
+
+# Application Insights
+az monitor app-insights component show --app myproject-ai -g myproject-rg
+
+# Log Analytics
+az monitor log-analytics workspace show --workspace-name myproject-law -g myproject-rg
+```
+
+### Check Application Insights Integration
+```bash
+# OTEL collector logs
 kubectl logs -n otel-demo deployment/otel-collector
 
-# Verify service connectivity
+# Service connectivity
 kubectl describe service frontend-proxy -n otel-demo
 ```
 
-### AKS Cluster Health
-```bash
-# Check nodes
-kubectl get nodes
+## 🛠️ Recovery Steps
 
-# Check system pods
-kubectl get pods -n kube-system
+### Partial Deployment Failure
 
-# Check monitoring components
-kubectl get pods -n kube-system | grep ama-
-```
-
-## 🛠️ Manual Resolution Steps
-
-### If Deployment Fails Partially
-
-1. **Check what deployed successfully**:
+1. **Check deployed resources**:
    ```bash
    kubectl get all -n otel-demo
+   az resource list -g myproject-rg --output table
    ```
 
 2. **Remove failed deployment**:
@@ -95,48 +74,45 @@ kubectl get pods -n kube-system | grep ama-
    kubectl delete namespace otel-demo
    ```
 
-3. **Retry deployment**:
+3. **Retry with orchestrator**:
    ```powershell
    .\Deploy-Complete-Modular.ps1 -SubscriptionId "sub-id" -BaseName "myproject"
    ```
 
-### If LoadBalancer IP is Pending
+### LoadBalancer Pending
 
 1. **Check service status**:
    ```bash
    kubectl get service frontend-proxy -n otel-demo
    ```
 
-2. **Use port-forwarding as alternative**:
+2. **Use port-forwarding**:
    ```bash
    kubectl port-forward svc/frontend-proxy 8080:8080 -n otel-demo
+   # Access via http://localhost:8080/
    ```
 
-3. **Access via localhost**: http://localhost:8080/
-
-### If Application Insights Shows No Data
+### No Data in Application Insights
 
 1. **Verify OTLP endpoints**:
-   - Check Application Insights resource in Azure Portal
-   - Confirm OTLP ingestion endpoints are configured
+   - Check Application Insights in Azure Portal
+   - Confirm OTLP ingestion configured
 
-2. **Check managed identity permissions**:
+2. **Check permissions**:
    ```powershell
    .\scripts\deployment\Configure-AKSPermissions.ps1 -SubscriptionId "sub-id" -BaseName "myproject"
    ```
 
-3. **Verify OTEL collector configuration**:
+3. **Verify collector config**:
    ```bash
    kubectl describe configmap otel-collector -n otel-demo
    ```
 
-## 🚀 Performance Optimization
+## 🚀 Performance
 
-### Resource Limits
-If pods are pending or failing due to resource constraints:
-
+### Resource Constraints
+Edit `modules/otel-demo-deployment-template.yaml`:
 ```yaml
-# Edit resource requests/limits in otel-demo-deployment-template.yaml
 resources:
   requests:
     memory: "64Mi"
@@ -146,61 +122,53 @@ resources:
     cpu: "100m"
 ```
 
-### Node Scaling
-For larger deployments:
-
+### Scale AKS Nodes
 ```bash
-# Scale AKS cluster nodes
-az aks scale --resource-group rg-azmon-demo --name aks-azmon-demo --node-count 3
+az aks scale --resource-group myproject-rg --name myproject-aks --node-count 3
 ```
 
-## 📊 Monitoring Deployment Health
+## 📊 Monitoring Queries
 
-### Key Metrics to Watch
-- Pod restart counts
-- Memory and CPU usage
-- Application Insights ingestion rates
-- LoadBalancer provisioning time
-
-### Useful Queries
+### Application Insights
 ```kusto
-// Application Insights - Check OTLP data ingestion
+// Check OTLP ingestion
 traces
 | where timestamp > ago(1h)
 | summarize count() by bin(timestamp, 5m)
+```
 
-// Log Analytics - Container health
+### Log Analytics
+```kusto
+// Container errors
 ContainerLog
 | where TimeGenerated > ago(1h)
 | where LogEntry contains "error"
 | project TimeGenerated, Computer, ContainerID, LogEntry
 ```
 
-## 🔧 Environment Specific Issues
+## 🔧 Environment-Specific
 
 ### Corporate Networks
-- Ensure Azure CLI can reach Azure endpoints
-- Verify kubectl can connect to AKS cluster
-- Check for proxy configurations
+- Verify Azure CLI connectivity
+- Check kubectl cluster access
+- Review proxy settings
 
-### Azure Policy Restrictions
-- Some container images may be blocked by Azure Policy
-- Warnings about image policies are expected in enterprise environments
-- Core functionality remains unaffected
+### Azure Policy
+- Some container images may be blocked
+- Policy warnings expected in enterprise environments
+- Core functionality unaffected
 
-### PowerShell Execution Policy
+### PowerShell Execution
 ```powershell
-# If scripts fail to run
 Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 ```
 
-## 📞 Getting Help
+## 📞 Additional Help
 
-If issues persist after following this guide:
-
-1. **Check deployment logs** in the terminal output
-2. **Review Azure Activity Log** for resource deployment issues  
+1. **Review logs** in terminal output
+2. **Check Azure Activity Log** for resource issues
 3. **Examine Kubernetes events**: `kubectl get events -n otel-demo`
-4. **Validate prerequisites** with `.\Validate-Environment.ps1`
+4. **Run validation**: `.\Validate-Environment.ps1`
 
-The deployment scripts include comprehensive error handling and should provide specific guidance for most issues.
+All scripts include comprehensive error messages to guide troubleshooting.
+
