@@ -11739,8 +11739,8 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: checkout
-          image: 'ghcr.io/tokaplan/demo-checkout:1.0.0'
-          imagePullPolicy: Always
+          image: 'appmonitoring.azurecr.io/demo-checkout:1.0.0'
+          imagePullPolicy: IfNotPresent
           ports:
             
             - containerPort: 8080
@@ -12635,8 +12635,8 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: product-catalog
-          image: 'ghcr.io/tokaplan/demo-product-catalog:1.0.0'
-          imagePullPolicy: Always
+          image: 'appmonitoring.azurecr.io/demo-product-catalog:1.0.0'
+          imagePullPolicy: IfNotPresent
           ports:
             
             - containerPort: 8080
