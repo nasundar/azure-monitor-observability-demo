@@ -83,7 +83,7 @@ metadata:
   labels:
     
     app.kubernetes.io/instance: opentelemetry-demo
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 ---
 # Source: opentelemetry-demo/charts/grafana/templates/secret.yaml
@@ -1056,7 +1056,7 @@ metadata:
   labels:
     
     app.kubernetes.io/instance: opentelemetry-demo
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 data:
   
@@ -10072,7 +10072,7 @@ metadata:
   labels:
     
     app.kubernetes.io/instance: opentelemetry-demo
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 data:
   
@@ -10662,7 +10662,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: ad
     app.kubernetes.io/name: ad
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   type: ClusterIP
@@ -10685,7 +10685,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: cart
     app.kubernetes.io/name: cart
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   type: ClusterIP
@@ -10708,7 +10708,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: checkout
     app.kubernetes.io/name: checkout
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   type: ClusterIP
@@ -10731,7 +10731,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: currency
     app.kubernetes.io/name: currency
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   type: ClusterIP
@@ -10806,7 +10806,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: frontend
     app.kubernetes.io/name: frontend
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   type: ClusterIP
@@ -10829,7 +10829,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: frontend-proxy
     app.kubernetes.io/name: frontend-proxy
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   type: ClusterIP
@@ -10852,7 +10852,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: image-provider
     app.kubernetes.io/name: image-provider
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   type: ClusterIP
@@ -10875,7 +10875,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: kafka
     app.kubernetes.io/name: kafka
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   type: ClusterIP
@@ -10901,7 +10901,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: load-generator
     app.kubernetes.io/name: load-generator
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   type: ClusterIP
@@ -10924,7 +10924,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: payment
     app.kubernetes.io/name: payment
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   type: ClusterIP
@@ -10947,7 +10947,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: product-catalog
     app.kubernetes.io/name: product-catalog
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   type: ClusterIP
@@ -10970,7 +10970,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: quote
     app.kubernetes.io/name: quote
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   type: ClusterIP
@@ -10993,7 +10993,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: recommendation
     app.kubernetes.io/name: recommendation
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   type: ClusterIP
@@ -11016,7 +11016,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: shipping
     app.kubernetes.io/name: shipping
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   type: ClusterIP
@@ -11039,7 +11039,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: valkey-cart
     app.kubernetes.io/name: valkey-cart
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   type: ClusterIP
@@ -11319,6 +11319,7 @@ spec:
         checksum/config: a89266db0e62ae4711e3cef2ea43e19dac4d19232eb4bb06b05882a36f128110
         opentelemetry_community_demo: "true"
         prometheus.io/scrape: "true"
+        instrumentation.opentelemetry.io/inject-configuration: 'false'
       labels:
         app.kubernetes.io/name: opentelemetry-collector
         app.kubernetes.io/instance: opentelemetry-demo
@@ -11510,7 +11511,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: accounting
     app.kubernetes.io/name: accounting
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   replicas: 1
@@ -11531,7 +11532,7 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: accounting
-          image: 'ghcr.io/open-telemetry/demo:2.0.2-accounting'
+          image: 'ghcr.io/open-telemetry/demo:2.1.3-accounting'
           imagePullPolicy: IfNotPresent
           env:
             - name: OTEL_SERVICE_NAME
@@ -11548,7 +11549,7 @@ spec:
             - name: KAFKA_ADDR
               value: kafka:9092
             - name: OTEL_RESOURCE_ATTRIBUTES
-              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.0.2
+              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.1.3
           resources:
             limits:
               memory: 120Mi
@@ -11573,7 +11574,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: ad
     app.kubernetes.io/name: ad
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   replicas: 1
@@ -11584,6 +11585,8 @@ spec:
       opentelemetry.io/name: ad
   template:
     metadata:
+      annotations:
+        instrumentation.opentelemetry.io/inject-java: true
       labels:
         
         opentelemetry.io/name: ad
@@ -11594,8 +11597,8 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: ad
-          image: 'ghcr.io/open-telemetry/demo:2.0.2-ad'
-          imagePullPolicy: IfNotPresent
+          image: 'ghcr.io/tokaplan/demo-ad:1.0.0'
+          imagePullPolicy: Always
           ports:
             
             - containerPort: 8080
@@ -11621,7 +11624,7 @@ spec:
             - name: OTEL_LOGS_EXPORTER
               value: otlp
             - name: OTEL_RESOURCE_ATTRIBUTES
-              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.0.2
+              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.1.3
           resources:
             limits:
               memory: 300Mi
@@ -11639,7 +11642,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: cart
     app.kubernetes.io/name: cart
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   replicas: 1
@@ -11660,8 +11663,8 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: cart
-          image: 'ghcr.io/open-telemetry/demo:2.0.2-cart'
-          imagePullPolicy: IfNotPresent
+          image: 'ghcr.io/tokaplan/demo-cart:1.0.0'
+          imagePullPolicy: Always
           ports:
             
             - containerPort: 8080
@@ -11689,7 +11692,7 @@ spec:
             - name: FLAGD_PORT
               value: "8013"
             - name: OTEL_RESOURCE_ATTRIBUTES
-              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.0.2
+              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.1.3
           resources:
             limits:
               memory: 160Mi
@@ -11715,7 +11718,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: checkout
     app.kubernetes.io/name: checkout
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   replicas: 1
@@ -11767,7 +11770,7 @@ spec:
             - name: PRODUCT_CATALOG_ADDR
               value: product-catalog:8080
             - name: SHIPPING_ADDR
-              value: shipping:8080
+              value: http://shipping:8080
             - name: KAFKA_ADDR
               value: kafka:9092
             - name: FLAGD_HOST
@@ -11775,7 +11778,7 @@ spec:
             - name: FLAGD_PORT
               value: "8013"
             - name: OTEL_RESOURCE_ATTRIBUTES
-              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.0.2
+              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.1.3
           resources:
             limits:
               memory: 20Mi
@@ -11800,7 +11803,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: currency
     app.kubernetes.io/name: currency
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   replicas: 1
@@ -11811,6 +11814,8 @@ spec:
       opentelemetry.io/name: currency
   template:
     metadata:
+      annotations:
+        instrumentation.opentelemetry.io/inject-configuration: false
       labels:
         
         opentelemetry.io/name: currency
@@ -11821,7 +11826,7 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: currency
-          image: 'ghcr.io/open-telemetry/demo:2.0.2-currency'
+          image: 'ghcr.io/open-telemetry/demo:2.1.3-currency'
           imagePullPolicy: IfNotPresent
           ports:
             
@@ -11841,10 +11846,12 @@ spec:
               value: {{METRICS_DEFAULT_HISTOGRAM_AGGREGATION}}
             - name: CURRENCY_PORT
               value: "8080"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://$(OTEL_COLLECTOR_NAME):4317
             - name: VERSION
-              value: '2.0.2'
+              value: '2.1.3'
             - name: OTEL_RESOURCE_ATTRIBUTES
-              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.0.2
+              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.1.3
           resources:
             limits:
               memory: 20Mi
@@ -11873,6 +11880,8 @@ spec:
       opentelemetry.io/name: email
   template:
     metadata:
+      annotations:
+        instrumentation.opentelemetry.io/inject-configuration: false
       labels:
         
         opentelemetry.io/name: email
@@ -12047,7 +12056,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: fraud-detection
     app.kubernetes.io/name: fraud-detection
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   replicas: 1
@@ -12058,6 +12067,8 @@ spec:
       opentelemetry.io/name: fraud-detection
   template:
     metadata:
+      annotations:
+        instrumentation.opentelemetry.io/inject-java: true
       labels:
         
         opentelemetry.io/name: fraud-detection
@@ -12068,8 +12079,8 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: fraud-detection
-          image: 'ghcr.io/open-telemetry/demo:2.0.2-fraud-detection'
-          imagePullPolicy: IfNotPresent
+          image: 'ghcr.io/tokaplan/demo-fraud-detection:1.0.0'
+          imagePullPolicy: Always
           env:
             - name: OTEL_SERVICE_NAME
               valueFrom:
@@ -12089,7 +12100,7 @@ spec:
             - name: FLAGD_PORT
               value: "8013"
             - name: OTEL_RESOURCE_ATTRIBUTES
-              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.0.2
+              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.1.3
           resources:
             limits:
               memory: 300Mi
@@ -12114,7 +12125,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: frontend
     app.kubernetes.io/name: frontend
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   replicas: 1
@@ -12125,6 +12136,8 @@ spec:
       opentelemetry.io/name: frontend
   template:
     metadata:
+      annotations:
+        instrumentation.opentelemetry.io/inject-nodejs: true
       labels:
         
         opentelemetry.io/name: frontend
@@ -12135,8 +12148,8 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: frontend
-          image: 'ghcr.io/open-telemetry/demo:2.0.2-frontend'
-          imagePullPolicy: IfNotPresent
+          image: 'ghcr.io/open-telemetry/demo:2.1.3-frontend'
+          imagePullPolicy: Always
           ports:
             
             - containerPort: 8080
@@ -12150,13 +12163,13 @@ spec:
             - name: OTEL_COLLECTOR_NAME
               value: otel-collector
             - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
-              value: {{METRICS_TEMPORALITY_PREFERENCE}}
-            - name: OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
-              value: {{METRICS_DEFAULT_HISTOGRAM_AGGREGATION}}
+              value: cumulative
             - name: FRONTEND_PORT
-              value: "8080"
+              value: '8080'
+            - name: PORT
+              value: $(FRONTEND_PORT)
             - name: FRONTEND_ADDR
-              value: :8080
+              value: ':8080'
             - name: AD_ADDR
               value: ad:8080
             - name: CART_ADDR
@@ -12170,17 +12183,24 @@ spec:
             - name: RECOMMENDATION_ADDR
               value: recommendation:8080
             - name: SHIPPING_ADDR
-              value: shipping:8080
+              value: http://shipping:8080
             - name: FLAGD_HOST
               value: flagd
             - name: FLAGD_PORT
-              value: "8013"
+              value: '8013'
+            - name: ENV_PLATFORM
+              value: kubernetes
             - name: OTEL_COLLECTOR_HOST
               value: $(OTEL_COLLECTOR_NAME)
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://$(OTEL_COLLECTOR_NAME):4317
             - name: WEB_OTEL_SERVICE_NAME
               value: frontend-web
+            - name: PUBLIC_OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+              value: http://localhost:8080/otlp-http/v1/traces
             - name: OTEL_RESOURCE_ATTRIBUTES
-              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.0.2
+              value: >-
+                service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.1.3
           resources:
             limits:
               memory: 250Mi
@@ -12213,6 +12233,8 @@ spec:
       opentelemetry.io/name: frontend-proxy
   template:
     metadata:
+      annotations:
+        instrumentation.opentelemetry.io/inject-configuration: false
       labels:
         
         opentelemetry.io/name: frontend-proxy
@@ -12300,7 +12322,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: image-provider
     app.kubernetes.io/name: image-provider
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   replicas: 1
@@ -12321,7 +12343,7 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: image-provider
-          image: 'ghcr.io/open-telemetry/demo:2.0.2-image-provider'
+          image: 'ghcr.io/open-telemetry/demo:2.1.3-image-provider'
           imagePullPolicy: IfNotPresent
           ports:
             
@@ -12346,7 +12368,7 @@ spec:
             - name: OTEL_COLLECTOR_HOST
               value: $(OTEL_COLLECTOR_NAME)
             - name: OTEL_RESOURCE_ATTRIBUTES
-              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.0.2
+              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.1.3
           resources:
             limits:
               memory: 50Mi
@@ -12364,7 +12386,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: kafka
     app.kubernetes.io/name: kafka
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   replicas: 1
@@ -12375,6 +12397,8 @@ spec:
       opentelemetry.io/name: kafka
   template:
     metadata:
+      annotations:
+        instrumentation.opentelemetry.io/inject-java: true
       labels:
         
         opentelemetry.io/name: kafka
@@ -12385,8 +12409,8 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: kafka
-          image: 'ghcr.io/open-telemetry/demo:2.0.2-kafka'
-          imagePullPolicy: IfNotPresent
+          image: 'ghcr.io/tokaplan/demo-kafka:1.0.0'
+          imagePullPolicy: Always
           ports:
             
             - containerPort: 9092
@@ -12409,8 +12433,14 @@ spec:
               value: PLAINTEXT://kafka:9092
             - name: KAFKA_HEAP_OPTS
               value: -Xmx400M -Xms400M
+            - name: KAFKA_LISTENERS
+              value: PLAINTEXT://:9092,CONTROLLER://:9093
+            - name: KAFKA_CONTROLLER_LISTENER_NAMES
+              value: CONTROLLER
+            - name: KAFKA_CONTROLLER_QUORUM_VOTERS
+              value: 1@kafka:9093
             - name: OTEL_RESOURCE_ATTRIBUTES
-              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.0.2
+              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.1.3
           resources:
             limits:
               memory: 600Mi
@@ -12432,7 +12462,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: load-generator
     app.kubernetes.io/name: load-generator
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   replicas: 1
@@ -12443,6 +12473,8 @@ spec:
       opentelemetry.io/name: load-generator
   template:
     metadata:
+      annotations:
+        instrumentation.opentelemetry.io/inject-configuration: true
       labels:
         
         opentelemetry.io/name: load-generator
@@ -12453,8 +12485,8 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: load-generator
-          image: 'ghcr.io/open-telemetry/demo:2.0.2-load-generator'
-          imagePullPolicy: IfNotPresent
+          image: 'ghcr.io/tokaplan/demo-load-generator:1.0.0'
+          imagePullPolicy: Always
           ports:
             
             - containerPort: 8089
@@ -12494,7 +12526,7 @@ spec:
             - name: FLAGD_OFREP_PORT
               value: "8016"
             - name: OTEL_RESOURCE_ATTRIBUTES
-              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.0.2
+              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.1.3
           resources:
             limits:
               memory: 1500Mi
@@ -12512,7 +12544,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: payment
     app.kubernetes.io/name: payment
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   replicas: 1
@@ -12523,6 +12555,8 @@ spec:
       opentelemetry.io/name: payment
   template:
     metadata:
+      annotations:
+        instrumentation.opentelemetry.io/inject-nodejs: true
       labels:
         
         opentelemetry.io/name: payment
@@ -12533,8 +12567,8 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: payment
-          image: 'ghcr.io/open-telemetry/demo:2.0.2-payment'
-          imagePullPolicy: IfNotPresent
+          image: 'ghcr.io/tokaplan/demo-payment:1.0.0'
+          imagePullPolicy: Always
           ports:
             
             - containerPort: 8080
@@ -12558,7 +12592,7 @@ spec:
             - name: FLAGD_PORT
               value: "8013"
             - name: OTEL_RESOURCE_ATTRIBUTES
-              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.0.2
+              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.1.3
           resources:
             limits:
               memory: 120Mi
@@ -12580,7 +12614,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: product-catalog
     app.kubernetes.io/name: product-catalog
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   replicas: 1
@@ -12628,7 +12662,7 @@ spec:
             - name: FLAGD_PORT
               value: "8013"
             - name: OTEL_RESOURCE_ATTRIBUTES
-              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.0.2
+              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.1.3
           resources:
             limits:
               memory: 20Mi
@@ -12651,7 +12685,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: quote
     app.kubernetes.io/name: quote
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   replicas: 1
@@ -12662,6 +12696,8 @@ spec:
       opentelemetry.io/name: quote
   template:
     metadata:
+      annotations:
+        instrumentation.opentelemetry.io/inject-configuration: false
       labels:
         
         opentelemetry.io/name: quote
@@ -12672,7 +12708,7 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: quote
-          image: 'ghcr.io/open-telemetry/demo:2.0.2-quote'
+          image: 'ghcr.io/open-telemetry/demo:2.1.3-quote'
           imagePullPolicy: IfNotPresent
           ports:
             
@@ -12694,8 +12730,10 @@ spec:
               value: "8080"
             - name: OTEL_PHP_AUTOLOAD_ENABLED
               value: "true"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://$(OTEL_COLLECTOR_NAME):4318
             - name: OTEL_RESOURCE_ATTRIBUTES
-              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.0.2
+              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.1.3
           resources:
             limits:
               memory: 40Mi
@@ -12717,7 +12755,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: recommendation
     app.kubernetes.io/name: recommendation
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   replicas: 1
@@ -12728,6 +12766,8 @@ spec:
       opentelemetry.io/name: recommendation
   template:
     metadata:
+      annotations:
+        instrumentation.opentelemetry.io/private-preview-inject-python: true
       labels:
         
         opentelemetry.io/name: recommendation
@@ -12738,8 +12778,8 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: recommendation
-          image: 'ghcr.io/open-telemetry/demo:2.0.2-recommendation'
-          imagePullPolicy: IfNotPresent
+          image: 'ghcr.io/tokaplan/demo-recommendation:1.0.0'
+          imagePullPolicy: Always
           ports:
             
             - containerPort: 8080
@@ -12769,7 +12809,7 @@ spec:
             - name: FLAGD_PORT
               value: "8013"
             - name: OTEL_RESOURCE_ATTRIBUTES
-              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.0.2
+              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.1.3
           resources:
             limits:
               memory: 500Mi
@@ -12787,7 +12827,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: shipping
     app.kubernetes.io/name: shipping
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   replicas: 1
@@ -12798,6 +12838,8 @@ spec:
       opentelemetry.io/name: shipping
   template:
     metadata:
+      annotations:
+        instrumentation.opentelemetry.io/inject-configuration: false
       labels:
         
         opentelemetry.io/name: shipping
@@ -12808,7 +12850,7 @@ spec:
       serviceAccountName: opentelemetry-demo
       containers:
         - name: shipping
-          image: 'ghcr.io/open-telemetry/demo:2.0.2-shipping'
+          image: 'ghcr.io/open-telemetry/demo:2.1.3-shipping'
           imagePullPolicy: IfNotPresent
           ports:
             
@@ -12830,8 +12872,10 @@ spec:
               value: "8080"
             - name: QUOTE_ADDR
               value: http://quote:8080
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://$(OTEL_COLLECTOR_NAME):4317
             - name: OTEL_RESOURCE_ATTRIBUTES
-              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.0.2
+              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.1.3
           resources:
             limits:
               memory: 20Mi
@@ -12849,7 +12893,7 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/component: valkey-cart
     app.kubernetes.io/name: valkey-cart
-    app.kubernetes.io/version: "2.0.2"
+    app.kubernetes.io/version: "2.1.3"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
   replicas: 1
@@ -12889,7 +12933,7 @@ spec:
             - name: OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
               value: {{METRICS_DEFAULT_HISTOGRAM_AGGREGATION}}
             - name: OTEL_RESOURCE_ATTRIBUTES
-              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.0.2
+              value: service.name=$(OTEL_SERVICE_NAME),service.namespace=opentelemetry-demo,service.version=2.1.3
           resources:
             limits:
               memory: 20Mi

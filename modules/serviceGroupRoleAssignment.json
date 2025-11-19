@@ -1,0 +1,28 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "serviceGroupName": {
+      "type": "string"
+    },
+    "msiPrincipalId": {
+      "type": "string"
+    }
+  },
+  "variables": {
+    "serviceGroupReaderRoleDefinitionId": "/providers/Microsoft.Authorization/roleDefinitions/de754d53-652d-4c75-a67f-1e48d8b49c97"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "name": "[guid(parameters('serviceGroupName'), parameters('msiPrincipalId'), variables('serviceGroupReaderRoleDefinitionId'))]",
+      "properties": {
+        "roleDefinitionId": "[variables('serviceGroupReaderRoleDefinitionId')]",
+        "principalId": "[parameters('msiPrincipalId')]",
+        "principalType": "ServicePrincipal"
+      },
+      "scope": "[format('/providers/Microsoft.Management/serviceGroups/{0}', parameters('serviceGroupName'))]"
+    }
+  ]
+}

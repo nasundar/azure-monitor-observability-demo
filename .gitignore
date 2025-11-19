@@ -3,6 +3,7 @@ modules/otel-demo-deployment.yaml
 
 # Parameter files with real values - create local copies for your environment
 *.parameters.local.json
+modules/*.parameters.json
 
 # PowerShell execution policy bypass files
 *.ps1.bak
