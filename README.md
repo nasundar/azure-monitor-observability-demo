@@ -183,13 +183,42 @@ Get-ChildItem -Recurse -Filter *.ps1 | ForEach-Object {
 
 ```
 ├── scripts/
-│   ├── deployment/           # Main deployment scripts
-│   ├── core/                # Common utilities and functions
-│   └── bicep/               # Azure resource templates
-├── modules/                 # Kubernetes manifests and templates
-├── Deploy-Complete-Modular.ps1  # Main orchestrator script
-├── Validate-Environment.ps1     # Environment checker
-└── README.md               # This file
+│   ├── core/                       # Shared utilities and prerequisite orchestration
+│   │   ├── Common-Functions.ps1
+│   │   └── Prerequisites.ps1
+│   ├── deployment/                 # Component deployment modules (invoked by the orchestrator)
+│   │   ├── Deploy-LogAnalytics.ps1
+│   │   ├── Deploy-AzureMonitorWorkspace.ps1
+│   │   ├── Deploy-ApplicationInsights.ps1
+│   │   ├── Deploy-Grafana.ps1
+│   │   ├── Deploy-AKS.ps1
+│   │   ├── Configure-AKSPermissions.ps1
+│   │   ├── Deploy-ManagedIdentity.ps1
+│   │   ├── Deploy-RoleAssignment.ps1
+│   │   ├── Deploy-ActionGroup.ps1
+│   │   ├── Deploy-ServiceGroup.ps1
+│   │   ├── Deploy-ServiceGroupRoleAssignment.ps1
+│   │   ├── Add-ServiceGroupMembers.ps1
+│   │   ├── Deploy-HealthModel.ps1
+│   │   └── Deploy-OTELDemo.ps1
+│   ├── utilities/                  # Supporting scripts and helpers
+│   │   ├── Resource-Checks.ps1
+│   │   ├── Configure-ExistingAKSMonitoring.ps1
+│   │   └── ConfigMap-Utilities.ps1
+│   └── bicep/                      # ARM/Bicep templates used by deployment modules
+│       ├── aks.bicep
+│       ├── applicationinsights.bicep
+│       ├── azuremonitorworkspace.bicep
+│       ├── grafana.bicep
+│       ├── loganalytics.bicep
+│       └── healthModel.bicep
+├── modules/                        # Parameter files (generated) and supporting manifests
+│   ├── *.parameters.json           # Generated during deployment (ignored by Git)
+│   ├── grafana-dashboards-minimal.yaml
+│   └── otel-demo-deployment-template.yaml
+├── Deploy-Complete-Modular.ps1     # Main orchestrator script
+├── Validate-Environment.ps1        # Environment checker
+└── README.md                       # This file
 ```
 
 ## 🔒 Security & Permissions
@@ -233,6 +262,8 @@ Get-ChildItem -Recurse -Filter *.ps1 | ForEach-Object {
 - ✅ **Namespace Consistency**: Explicit namespace targeting for all deployments
 - ✅ **Managed Identity**: Robust identity extraction and RBAC configuration
 - ✅ **Error Handling**: Enhanced error reporting and partial deployment support
+- ✅ **Existing Grafana Support**: Reuse an Azure Managed Grafana instance without redeployment
+- ✅ **Health Setup Toggle**: Control Action Group, Service Group, and Health Model steps via `-SkipHealthSetup`
 
 ## 🤝 Contributing
 
@@ -330,52 +361,35 @@ azure-monitor-observability-demo/
 
 ### Modular Deployment Flow
 
+```mermaid
+flowchart TD
+   P[1. Prerequisites & Subscription Context
+   (optional)] --> RG[2. Resource Group Provisioning]
+   RG --> LA[3. Log Analytics Workspace]
+   LA --> AMW[4. Azure Monitor Workspace]
+   AMW --> AI[5. Application Insights]
+   AI --> G[6. Grafana Workspace
+   (new or existing)]
+   G --> AKS[7. AKS Cluster]
+   AKS --> AKSP{8. AKS Permissions
+   (conditional)}
+   AKSP --> UAMI[9. User Assigned Managed Identity]
+   AKS --> UAMI
+   UAMI --> UAMIRBAC[10. Managed Identity RBAC]
+   UAMIRBAC --> AG[11a. Action Group
+   (SkipHealthSetup $false)]
+   AG --> SG[11b. Service Group]
+   SG --> SGRBAC[11c. Service Group RBAC]
+   SGRBAC --> SGM[11d. Service Group Members]
+   SGM --> HM[12. Health Model
+   (SkipHealthSetup $false)]
+   HM --> OTEL[13. OpenTelemetry Demo
+   (optional)]
+   UAMIRBAC --> OTEL
+   AKSP --> OTEL
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│  1. Log Analytics Workspace                                    │
-│     • Central log storage                                      │
-│     • Retention policies                                       │
-└─────────────────┬───────────────────────────────────────────────┘
-                  │
-                  ▼
-┌─────────────────────────────────────────────────────────────────┐
-│  2. Azure Monitor Workspace                                    │
-│     • Prometheus metrics storage                               │
-│     • Managed Grafana integration                              │
-└─────────────────┬───────────────────────────────────────────────┘
-                  │
-                  ▼
-┌─────────────────────────────────────────────────────────────────┐
-│  3. Application Insights                                       │
-│     • APM and distributed tracing                              │
-│     • OTLP endpoints (logs, metrics, traces)                   │
-│     • Auto-instrumentation support                             │
-└─────────────────┬───────────────────────────────────────────────┘
-                  │
-                  ▼
-┌─────────────────────────────────────────────────────────────────┐
-│  4. Grafana Workspace                                          │
-│     • Managed Grafana service                                  │
-│     • Dashboard and alerting                                   │
-└─────────────────┬───────────────────────────────────────────────┘
-                  │
-                  ▼
-┌─────────────────────────────────────────────────────────────────┐
-│  5. AKS Cluster                                                │
-│     • Azure Monitor integration                                │
-│     • Container Insights enabled                               │
-│     • Prometheus metrics collection                            │
-│     • OTLP endpoints configured                                │
-└─────────────────┬───────────────────────────────────────────────┘
-                  │
-                  ▼
-┌─────────────────────────────────────────────────────────────────┐
-│  6. OpenTelemetry Demo (Optional)                              │
-│     • Multi-service e-commerce app                             │
-│     • Automatic telemetry generation                           │
-│     • End-to-end observability demo                            │
-└─────────────────────────────────────────────────────────────────┘
-```
+
+Steps 11a–11d and 12 execute only when you opt into health setup (`-SkipHealthSetup $false`). Leave the switch at its default (`$true`) to bypass Action Group, Service Group, and Health Model provisioning. The AKS permissions branch (step 8) runs exclusively for the `otelcollector` instrumentation mode; select `-InstrumentationType autoconfiguration` to skip the additional permission configuration.
 
 ### Benefits of Modular Architecture
 
@@ -398,6 +412,18 @@ This solution provides a complete observability stack:
 6. **OTLP Support**: Native OpenTelemetry protocol endpoints
 7. **Auto-Instrumentation**: Automatic SDK injection for applications
 
+### Health & Service Reliability Components
+
+When you enable health setup (`-SkipHealthSetup $false`), the deployment adds:
+
+- **Action Group**: Routes Azure Monitor alerts to email, SMS, webhooks, or other receivers.
+- **Service Group**: Groups related resources so that Azure Monitor can track composite health.
+- **Service Group RBAC**: Assigns the managed identity permissions to manage the Service Group.
+- **Service Group Membership**: Registers the deployed resources as members of the Service Group.
+- **Health Model**: Publishes a service health definition that maps dependencies and surfaces outage signals.
+
+These components rely on the user assigned managed identity created earlier in the deployment and provide production-ready alerting and health roll-ups when you need them.
+
 ## 📝 Common Parameters
 
 All deployment scripts accept standard parameters:
@@ -413,9 +439,12 @@ The `Deploy-Complete-Modular.ps1` orchestrator provides additional options:
 - **`-SkipIfExists`**: Skip deployment if resources already exist
 - **`-SkipPrerequisites`**: Skip prerequisites setup (extensions, feature registration)
 - **`-SkipOtelDemo`**: Skip OpenTelemetry demo deployment
+- **`-SkipHealthSetup`**: Skip Action Group, Service Group, and Health Model setup (default: `$true`)
 - **`-OtelNamespace`**: Custom Kubernetes namespace for OTEL demo (default: "otel-demo")
 - **`-WaitForFeatures`**: Wait for Azure feature registration (default: true)
 - **`-ManualValidation`**: Pause between steps for manual verification
+- **`-InstrumentationType`**: Choose `otelcollector` (default) or `autoconfiguration` instrumentation mode
+- **`-ExistingGrafanaResourceId`**: Reuse an existing Azure Managed Grafana instance instead of deploying a new one
 
 ### OpenTelemetry Metrics Configuration Parameters
 
@@ -475,6 +504,18 @@ Deploy everything with the orchestrator:
     -SubscriptionId "12345678-1234-1234-1234-123456789012" `
     -BaseName "myproject" `
     -ManualValidation
+
+# Run health and alerting setup (disabled by default)
+.\Deploy-Complete-Modular.ps1 `
+  -SubscriptionId "12345678-1234-1234-1234-123456789012" `
+  -BaseName "myproject" `
+  -SkipHealthSetup $false
+
+# Reuse an existing Azure Managed Grafana workspace
+.\Deploy-Complete-Modular.ps1 `
+  -SubscriptionId "12345678-1234-1234-1234-123456789012" `
+  -BaseName "myproject" `
+  -ExistingGrafanaResourceId "/subscriptions/<subId>/resourceGroups/<rg>/providers/Microsoft.Dashboard/grafana/<name>"
 ```
 
 ### OpenTelemetry Metrics Configuration Examples

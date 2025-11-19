@@ -6,19 +6,35 @@ Modular PowerShell scripts for Azure Monitor Observability Demo deployment.
 
 ```
 scripts/
-├── core/                    # Shared utilities and functions
-│   ├── Common-Functions.ps1 # Utility functions used by all scripts
-│   └── Prerequisites.ps1    # Azure CLI setup and feature registration
-├── deployment/              # Component deployment scripts
-│   ├── Deploy-LogAnalytics.ps1      # Log Analytics workspace
-│   ├── Deploy-ApplicationInsights.ps1 # Application Insights with OTLP
-│   ├── Deploy-AKS.ps1               # AKS cluster with monitoring
-│   ├── Deploy-OTELDemo.ps1          # OpenTelemetry demo application
-│   ├── Configure-AKSPermissions.ps1  # AKS managed identity setup
-│   └── ConfigMap-Utilities.ps1      # Kubernetes ConfigMap utilities
-└── bicep/                   # Azure Resource Manager templates
-    ├── appinsights.bicep    # Application Insights template
-    └── aks.bicep           # AKS cluster template
+├── core/                           # Shared utilities and prerequisite management
+│   ├── Common-Functions.ps1
+│   └── Prerequisites.ps1
+├── deployment/                     # Modular deployment steps consumed by the orchestrator
+│   ├── Deploy-LogAnalytics.ps1
+│   ├── Deploy-AzureMonitorWorkspace.ps1
+│   ├── Deploy-ApplicationInsights.ps1
+│   ├── Deploy-Grafana.ps1
+│   ├── Deploy-AKS.ps1
+│   ├── Configure-AKSPermissions.ps1
+│   ├── Deploy-ManagedIdentity.ps1
+│   ├── Deploy-RoleAssignment.ps1
+│   ├── Deploy-ActionGroup.ps1
+│   ├── Deploy-ServiceGroup.ps1
+│   ├── Deploy-ServiceGroupRoleAssignment.ps1
+│   ├── Add-ServiceGroupMembers.ps1
+│   ├── Deploy-HealthModel.ps1
+│   └── Deploy-OTELDemo.ps1
+├── utilities/                      # Supporting scripts and helper routines
+│   ├── Resource-Checks.ps1
+│   ├── Configure-ExistingAKSMonitoring.ps1
+│   └── ConfigMap-Utilities.ps1
+└── bicep/                          # Azure Resource Manager (Bicep) templates
+    ├── aks.bicep
+    ├── applicationinsights.bicep
+    ├── azuremonitorworkspace.bicep
+    ├── grafana.bicep
+    ├── loganalytics.bicep
+    └── healthModel.bicep
 ```
 
 ## Usage
@@ -62,8 +78,9 @@ See main [README.md](../README.md) for complete setup instructions.
 ### ✅ Updated Orchestrator
 The `Deploy-Complete-Modular.ps1` orchestrator now:
 - Uses all new modular components
-- Provides rich emoji-based progress indicators 🔧📁📊📈🔍🚢🎯
-- Has comprehensive error handling and partial deployment status
+- Supports reusing an existing Azure Managed Grafana instance via `-ExistingGrafanaResourceId`
+- Skips or runs Action Group, Service Group, and Health Model steps through `-SkipHealthSetup`
+- Offers comprehensive error handling and partial deployment status reporting
 - Maintains backward compatibility with existing parameter interfaces
 
 ## Benefits of Modular Approach
@@ -100,6 +117,15 @@ The `Deploy-Complete-Modular.ps1` orchestrator now:
 
 # Skip OTEL demo
 .\Deploy-Complete-Modular.ps1 -SubscriptionId "12345..." -BaseName "myproject" -SkipOtelDemo $true
+
+# Include health setup (Action Group, Service Group, Health Model)
+.\Deploy-Complete-Modular.ps1 -SubscriptionId "12345..." -BaseName "myproject" -SkipHealthSetup $false
+
+# Reuse an existing Azure Managed Grafana workspace
+.\Deploy-Complete-Modular.ps1 -SubscriptionId "12345..." -BaseName "myproject" -ExistingGrafanaResourceId "/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.Dashboard/grafana/<name>"
+
+# Switch OTEL instrumentation mode
+.\Deploy-Complete-Modular.ps1 -SubscriptionId "12345..." -BaseName "myproject" -InstrumentationType "autoconfiguration"
 ```
 
 ### Running Individual Modules
@@ -117,24 +143,22 @@ The `Deploy-Complete-Modular.ps1` orchestrator now:
 .\scripts\deployment\Deploy-OTELDemo.ps1 -ResourceGroupName "myproject-rg" -BaseName "myproject" -DeploymentOutputs $deploymentOutputs
 ```
 
+```powershell
 # Log Analytics only
 .\scripts\deployment\Deploy-LogAnalytics.ps1 -BaseName "myproject" -Region "southcentralus" -ResourceGroupName "myproject-rg"
 
-# Azure Monitor Workspace only  
+# Azure Monitor Workspace only
 .\scripts\deployment\Deploy-AzureMonitorWorkspace.ps1 -BaseName "myproject" -Region "southcentralus" -ResourceGroupName "myproject-rg"
 ```
 
 ### Running Complete Orchestrated Deployment
-```powershell
-# Full deployment using modular orchestrator
-.\Deploy-Complete-Modular.ps1 -SubscriptionId "12345..." -BaseName "myproject" -Region "southcentralus"
+The orchestrator commands above cover the most common scenarios. Combine the following switches as needed:
 
-# Skip existing resources
-.\Deploy-Complete-Modular.ps1 -SubscriptionId "12345..." -BaseName "myproject" -SkipIfExists
-
-# Skip prerequisites (if already done)
-.\Deploy-Complete-Modular.ps1 -SubscriptionId "12345..." -BaseName "myproject" -SkipPrerequisites
-```
+- `-SkipPrerequisites`: Bypass feature registration after the first run.
+- `-SkipOtelDemo`: Deploy infrastructure only.
+- `-SkipHealthSetup $false`: Opt in to Action Group, Service Group, and Health Model provisioning.
+- `-ExistingGrafanaResourceId`: Reuse an existing Azure Managed Grafana workspace.
+- `-InstrumentationType`: Choose between `otelcollector` (default) and `autoconfiguration` modes.
 
 ## Module Details
 
@@ -173,6 +197,82 @@ The `Deploy-Complete-Modular.ps1` orchestrator now:
 - Deployment validation and status monitoring
 - Output capture for downstream dependencies
 
+#### `Deploy-ApplicationInsights.ps1`
+**Purpose**: Provision Application Insights connected to the Azure Monitor Workspace
+**Features**:
+- Generates the required parameter file on each run (ignored by Git)
+- Configures OTLP endpoints for traces, metrics, and logs
+- Returns instrumentation keys and workspace references for later modules
+
+#### `Deploy-Grafana.ps1`
+**Purpose**: Deploy or reuse an Azure Managed Grafana instance and integrate it with Azure Monitor
+**Features**:
+- Accepts `-ExistingGrafanaResourceId` to reuse an existing workspace
+- Assigns managed identity permissions to required resource groups
+- Adds Azure Monitor Workspace integrations with retry and validation logic
+
+#### `Deploy-AKS.ps1`
+**Purpose**: Deploy the AKS cluster with Azure Monitor integration
+**Features**:
+- Enables Container Insights and Prometheus scraping
+- Outputs cluster connection details for subsequent modules
+- Supports `-SkipIfExists` to reuse an existing cluster
+
+#### `Configure-AKSPermissions.ps1`
+**Purpose**: Grant AKS permissions needed by the OpenTelemetry collector instrumentation mode
+**Features**:
+- Assigns required roles to the AKS managed identity
+- Runs only when `-InstrumentationType` is `otelcollector`
+
+#### `Deploy-ManagedIdentity.ps1`
+**Purpose**: Create the user assigned managed identity used by health and alerting components
+**Features**:
+- Safely reuses existing identities when `-SkipIfExists` is specified
+- Surfaces identity IDs and principals for RBAC stages
+
+#### `Deploy-RoleAssignment.ps1`
+**Purpose**: Apply resource group level RBAC for the managed identity
+**Features**:
+- Grants monitoring and reader roles required by subsequent modules
+- Skips creation when assignments already exist
+
+#### `Deploy-ActionGroup.ps1`
+**Purpose**: Configure the Azure Monitor Action Group for alert delivery
+**Features**:
+- Supports `-SkipIfExists` to avoid recreating alert receivers
+- Outputs Action Group identifiers consumed by the health model
+
+#### `Deploy-ServiceGroup.ps1`
+**Purpose**: Create the Service Group that represents the monitored workload
+**Features**:
+- Establishes the logical grouping for health roll-ups
+- Returns identifiers used by membership and health model steps
+
+#### `Deploy-ServiceGroupRoleAssignment.ps1`
+**Purpose**: Assign the managed identity the permissions required to manage the Service Group
+**Features**:
+- Grants Contributor permissions on the Service Group resource
+- Validates existing assignments before creating new ones
+
+#### `Add-ServiceGroupMembers.ps1`
+**Purpose**: Register deployed resources as Service Group members
+**Features**:
+- Adds AKS, Application Insights, Log Analytics, and Grafana resources to the group
+- Skips resources that are already registered
+
+#### `Deploy-HealthModel.ps1`
+**Purpose**: Publish the Azure Monitor health model linked to the Service Group
+**Features**:
+- Generates a parameters file describing the service topology
+- Deploys the health model and reports success or failure status
+
+#### `Deploy-OTELDemo.ps1`
+**Purpose**: Deploy the sample OpenTelemetry demo workload
+**Features**:
+- Installs Helm charts and supporting Kubernetes resources
+- Supports both `otelcollector` and `autoconfiguration` instrumentation modes
+- Can be skipped entirely with `-SkipOtelDemo`
+
 ### Utility Modules
 
 #### `Resource-Checks.ps1`
@@ -183,23 +283,30 @@ The `Deploy-Complete-Modular.ps1` orchestrator now:
 - Resource group validation
 - Existing resource property extraction
 
+#### `ConfigMap-Utilities.ps1`
+**Purpose**: Helper functions for working with Kubernetes ConfigMaps during deployment
+**Features**:
+- Creates, updates, and cleans ConfigMaps used by the OTEL demo
+- Handles size constraints by trimming dashboard payloads when required
+
 ## Migration Status
 
 ### ✅ Completed Modules
-- Core common functions
-- Prerequisites setup
-- Log Analytics deployment
-- Azure Monitor Workspace deployment
-- Resource existence checks
-- Basic orchestrator framework
+- Core common functions and prerequisite bootstrap
+- Log Analytics and Azure Monitor Workspace deployments
+- Application Insights with OTLP integration
+- Azure Managed Grafana deployment and reuse logic
+- AKS cluster provisioning with optional permissions configuration
+- User assigned managed identity creation and RBAC assignment
+- Azure Monitor Action Group and Service Group deployments
+- Service Group membership and health model publishing
+- OpenTelemetry demo installation (switchable instrumentation modes)
+- Resource validation utilities and full orchestrator workflow
 
 ### 🚧 In Progress / TODO
-- Application Insights deployment module
-- AKS cluster deployment module
-- Grafana deployment module
-- OTEL demo deployment module
-- Application Insights property retrieval utilities
-- Complete orchestrator integration
+- Additional unit and integration test coverage for PowerShell modules
+- Expanded CI/CD examples (GitHub Actions, Azure DevOps)
+- Optional teardown scripts and automated clean-up helpers
 
 ### 🎯 Future Enhancements
 - Module dependency management
