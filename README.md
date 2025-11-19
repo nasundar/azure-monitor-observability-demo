@@ -363,30 +363,24 @@ azure-monitor-observability-demo/
 
 ```mermaid
 flowchart TD
-   P[1. Prerequisites & Subscription Context
-   (optional)] --> RG[2. Resource Group Provisioning]
-   RG --> LA[3. Log Analytics Workspace]
-   LA --> AMW[4. Azure Monitor Workspace]
-   AMW --> AI[5. Application Insights]
-   AI --> G[6. Grafana Workspace
-   (new or existing)]
-   G --> AKS[7. AKS Cluster]
-   AKS --> AKSP{8. AKS Permissions
-   (conditional)}
-   AKSP --> UAMI[9. User Assigned Managed Identity]
-   AKS --> UAMI
-   UAMI --> UAMIRBAC[10. Managed Identity RBAC]
-   UAMIRBAC --> AG[11a. Action Group
-   (SkipHealthSetup $false)]
-   AG --> SG[11b. Service Group]
-   SG --> SGRBAC[11c. Service Group RBAC]
-   SGRBAC --> SGM[11d. Service Group Members]
-   SGM --> HM[12. Health Model
-   (SkipHealthSetup $false)]
-   HM --> OTEL[13. OpenTelemetry Demo
-   (optional)]
-   UAMIRBAC --> OTEL
-   AKSP --> OTEL
+  P["1. Prerequisites & Subscription Context<br/>(optional)"] --> RG["2. Resource Group Provisioning"]
+  RG --> LA["3. Log Analytics Workspace"]
+  LA --> AMW["4. Azure Monitor Workspace"]
+  AMW --> AI["5. Application Insights"]
+  AI --> G["6. Grafana Workspace<br/>(new or existing)"]
+  G --> AKS["7. AKS Cluster"]
+  AKS --> AKSP{8. AKS Permissions?<br/>(conditional)}
+  AKSP --> UAMI["9. User Assigned Managed Identity"]
+  AKS --> UAMI
+  UAMI --> UAMIRBAC["10. Managed Identity RBAC"]
+  UAMIRBAC --> AG["11a. Action Group<br/>(SkipHealthSetup=false)"]
+  AG --> SG["11b. Service Group"]
+  SG --> SGRBAC["11c. Service Group RBAC"]
+  SGRBAC --> SGM["11d. Service Group Members"]
+  SGM --> HM["12. Health Model<br/>(SkipHealthSetup=false)"]
+  HM --> OTEL["13. OpenTelemetry Demo<br/>(optional)"]
+  UAMIRBAC --> OTEL
+  AKSP -->|otelcollector| OTEL
 ```
 
 Steps 11a–11d and 12 execute only when you opt into health setup (`-SkipHealthSetup $false`). Leave the switch at its default (`$true`) to bypass Action Group, Service Group, and Health Model provisioning. The AKS permissions branch (step 8) runs exclusively for the `otelcollector` instrumentation mode; select `-InstrumentationType autoconfiguration` to skip the additional permission configuration.
